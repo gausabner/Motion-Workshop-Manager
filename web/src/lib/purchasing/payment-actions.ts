@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { requireFeature } from "@/lib/auth/session";
 import { assertCan } from "@/lib/auth/permissions";
 import { businessToday } from "@/lib/tenant/today";
-import { getPayment, postPayment, reversePayment, savePayment, type PaymentInput } from "@/lib/purchasing/payments";
+import { postPayment, reversePayment, savePayment, type PaymentInput } from "@/lib/purchasing/payments";
 
 const base = (slug: string) => `/${slug}/dashboard/purchasing`;
 const paymentPath = (slug: string, id: string) => `${base(slug)}/payments/${id}`;
@@ -92,9 +92,4 @@ export async function payAllForSupplierAction(slug: string, supplierId: string):
         }),
     );
     redirect(paymentPath(slug, id));
-}
-
-export async function paymentForEditing(slug: string, id: string) {
-    const { db } = await payer(slug);
-    return getPayment(db, id);
 }

@@ -3,7 +3,8 @@ import { Package, Plus, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { money } from "@/lib/format";
 import type { listProducts } from "@/lib/products/queries";
-import { Input, fieldClass } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
+import { Choice } from "@/components/ui/choice";
 
 type Data = Awaited<ReturnType<typeof listProducts>>;
 
@@ -36,10 +37,7 @@ export function ProductList({ tenant, data, q, type, lowOnly, archived, currency
 
             <form role="search" aria-label="Products" action={base} method="get" className="flex flex-wrap items-center gap-2">
                 <Input name="q" type="search" defaultValue={q} aria-label="Search products" placeholder="Code, description, brand or shelf" className="w-64 text-sm" />
-                <select name="type" defaultValue={type} aria-label="Product type" className={`${fieldClass} h-9 w-auto px-2 text-sm`}>
-                    <option value="">Every type</option>
-                    {Object.entries(TYPE_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                </select>
+                <Choice name="type" defaultValue={type} aria-label="Product type" allowEmpty="Every type" options={Object.entries(TYPE_LABEL).map(([value, label]) => ({ value, label }))} className="h-9 w-auto" />
                 <label className="flex items-center gap-1.5 text-sm text-slate-600"><input type="checkbox" name="low" value="1" defaultChecked={lowOnly} className="accent-teal-700" />At or below minimum</label>
                 <label className="flex items-center gap-1.5 text-sm text-slate-600"><input type="checkbox" name="archived" value="1" defaultChecked={archived} className="accent-teal-700" />Archived</label>
                 <Button type="submit" size="sm" variant="outline" className="h-9">Search</Button>

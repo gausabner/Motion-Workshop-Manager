@@ -72,10 +72,13 @@ export function CampaignQueue({ tenant, campaign }: { tenant: string; campaign: 
                                     <span className="block text-sm font-medium text-slate-800">{row.customer.firstName} {row.customer.lastName}</span>
                                     <span className="block text-xs text-slate-500">{campaign.channel === "EMAIL" || row.customer.preferredContact === "EMAIL" ? row.customer.email : row.customer.mobile}</span>
                                 </span>
-                                <Button type="button" size="sm" className="h-8 bg-teal-700 hover:bg-teal-800" disabled={busy} onClick={() => send(row)}>
-                                    {campaign.channel === "EMAIL" ? <Mail className="mr-1 h-3.5 w-3.5" /> : <MessageCircle className="mr-1 h-3.5 w-3.5" />}Send
+                                <Button
+                                    type="button" size="sm" className="h-8 bg-teal-700 hover:bg-teal-800" disabled={busy} onClick={() => send(row)}
+                                    data-agent-confirm={`Puts the campaign message to ${row.customer.firstName} ${row.customer.lastName} in ${campaign.channel === "EMAIL" || row.customer.preferredContact === "EMAIL" ? "your mail app" : "WhatsApp"}, under the workshop's name`}
+                                >
+                                    {campaign.channel === "EMAIL" ? <Mail className="mr-1 h-3.5 w-3.5" /> : <MessageCircle className="mr-1 h-3.5 w-3.5" />}Send<span className="sr-only"> to {row.customer.firstName} {row.customer.lastName}</span>
                                 </Button>
-                                <Button type="button" size="sm" variant="ghost" className="h-8 text-slate-500" disabled={busy} onClick={() => start(() => skipRecipientAction(tenant, row.id))}>Skip</Button>
+                                <Button type="button" size="sm" variant="ghost" className="h-8 text-slate-500" disabled={busy} onClick={() => start(() => skipRecipientAction(tenant, row.id))}>Skip<span className="sr-only"> {row.customer.firstName} {row.customer.lastName}</span></Button>
                             </li>
                         ))}
                     </ul>

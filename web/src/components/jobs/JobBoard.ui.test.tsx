@@ -40,11 +40,63 @@ test("choosing a status moves nothing; Move does, and says so", async () => {
     const moveButton = screen.getByRole("button", { name: "Move JC-1001" });
     expect((moveButton as HTMLButtonElement).disabled).toBe(true);
 
-    await user.selectOptions(status, "WAITING_FOR_PARTS");
+    await user.click(status);
+    await user.click(await screen.findByRole("option", { name: "Waiting for parts" }));
+    expect(status.textContent).toBe("Waiting for parts");
     expect(setJobStatus).not.toHaveBeenCalled();
 
     await user.click(moveButton);
     await act(async () => {});
     expect(setJobStatus).toHaveBeenCalledExactlyOnceWith("t", "j1", "WAITING_FOR_PARTS");
     expect(screen.getByRole("status").textContent).toBe("Moved JC-1001 to Waiting for parts.");
+});
+
+test("a card moves by keyboard: Space picks it up, Right takes it to the next column (Work in progress), Space puts it down and the job moves", async () => {
+    const user = userEvent.setup();
+    render(<JobBoard tenant="t" jobs={jobs} showCost />);
+    const card = screen.getByRole("listitem", { name: /JC-1001, Courtney Farrell/ });
+    card.focus();
+    await user.keyboard(" ");
+    expect(card.hasAttribute("data-moving")).toBe(true);
+    await user.keyboard("{ArrowRight}");
+    await user.keyboard(" ");
+    await act(async () => {});
+    expect(setJobStatus).toHaveBeenCalledExactlyOnceWith("t", "j1", "WORK_IN_PROGRESS");
+    expect(screen.getByRole("status").textContent).toBe("Moved JC-1001 to Work in progress.");
+    const inProgress = screen.getByRole("list", { name: "Work in progress" });
+    expect(within(inProgress).getByRole("listitem", { name: /JC-1001/ })).toBeTruthy();
+    expect(document.activeElement?.getAttribute("aria-label")).toMatch(/^JC-1001/);
+});
+
+test("Escape puts a picked-up card back where it was, and nothing is saved", async () => {
+    const user = userEvent.setup();
+    render(<JobBoard tenant="t" jobs={jobs} showCost />);
+    const card = screen.getByRole("listitem", { name: /JC-1001/ });
+    card.focus();
+    await user.keyboard(" {ArrowRight}{Escape}");
+    expect(setJobStatus).not.toHaveBeenCalled();
+    expect(within(screen.getByRole("list", { name: "Booked in" })).getByRole("listitem", { name: /JC-1001/ })).toBeTruthy();
+});
+
+test("Space on the card's link or its status control is theirs, not a pick-up", async () => {
+    const user = userEvent.setup();
+    render(<JobBoard tenant="t" jobs={jobs} showCost />);
+    screen.getByRole("link", { name: /Courtney Farrell/ }).focus();
+    await user.keyboard(" ");
+    expect(screen.getByRole("listitem", { name: /JC-1001/ }).hasAttribute("data-moving")).toBe(false);
+});
+
+test("an agent moves a card by name, the same way as the keyboard", async () => {
+    const { createAgent } = await import("@ui-sdk/react/agent");
+    const agent = createAgent();
+    render(<JobBoard tenant="t" jobs={jobs} showCost />);
+    const board = agent.snapshot().find((c) => c.component === "job-board");
+    expect(board?.label).toBe("Job board");
+    expect(board?.actions).toContain("moveTo");
+    const result = await agent.act({ steps: [{ ref: "Job board", action: "moveTo", args: ["j1", "WORK_IN_PROGRESS"] }] });
+    expect(result.ok).toBe(true);
+    await act(async () => {});
+    expect(setJobStatus).toHaveBeenCalledWith("t", "j1", "WORK_IN_PROGRESS");
+    expect(within(screen.getByRole("region", { name: /Work in progress/ })).getByRole("link", { name: /Courtney Farrell/ })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("Moved JC-1001 to Work in progress.");
 });

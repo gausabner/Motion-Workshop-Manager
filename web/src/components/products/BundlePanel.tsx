@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Choice } from "@/components/ui/choice";
 import { bundleCost, bundlePrice, bundleWarnings } from "@/lib/products/bundles";
 import { saveBundleItems } from "@/lib/products/actions";
 import type { ProductRecord } from "@/lib/products/queries";
@@ -52,10 +53,14 @@ export function BundlePanel({ tenant, product, products, currency }: { tenant: s
                 {rows.length === 0 && <li className="px-4 py-3 text-sm text-slate-500">No items in this bundle yet. Add the parts and labour it is made of.</li>}
                 {rows.map((row, i) => (
                     <li key={row.key} className="flex flex-wrap items-center gap-2 px-4 py-2">
-                        <select value={row.componentId} onChange={(e) => setRows((rs) => rs.map((r, n) => (n === i ? { ...r, componentId: e.target.value } : r)))} className={`${cell} min-w-64 flex-1`} aria-label="Component">
-                            <option value="">Choose a product</option>
-                            {options.map((o) => <option key={o.id} value={o.id}>{o.itemCode} · {o.description}</option>)}
-                        </select>
+                        <Choice
+                            value={row.componentId}
+                            onValueChange={(id) => setRows((rs) => rs.map((r, n) => (n === i ? { ...r, componentId: id } : r)))}
+                            placeholder="Choose a product"
+                            options={options.map((o) => ({ value: o.id, label: `${o.itemCode} · ${o.description}` }))}
+                            className="w-auto min-w-64 flex-1"
+                            aria-label="Component"
+                        />
                         <input value={row.quantity} onChange={(e) => setRows((rs) => rs.map((r, n) => (n === i ? { ...r, quantity: Number(e.target.value) || 0 } : r)))} inputMode="decimal" className={`${cell} w-20 text-right tabular-nums`} aria-label="Quantity per bundle" />
                         <span className="w-28 text-right text-xs tabular-nums text-slate-500">
                             {(() => {

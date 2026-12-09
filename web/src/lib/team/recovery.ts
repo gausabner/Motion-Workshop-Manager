@@ -47,6 +47,8 @@ export async function issuePasswordReset(
     actor: Pick<Membership, "id">,
     membershipId: string,
 ): Promise<{ token: string; expiresAt: Date; name: string }> {
+    // A link for yourself would also force your own password change on every screen.
+    if (membershipId === actor.id) throw new Error("Use Change your password for your own account.");
     const target = await tx.membership.findUnique({
         where: { id: membershipId },
         select: { userId: true, user: { select: { firstName: true, lastName: true } } },

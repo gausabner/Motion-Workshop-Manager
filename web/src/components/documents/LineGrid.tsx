@@ -2,6 +2,8 @@
 
 import { Plus, Trash2, GripVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Choice } from "@/components/ui/choice";
+import { Tip } from "@/components/ui/tip";
 import { LINE_TYPE_LABELS, PRODUCT_TO_LINE_TYPE } from "@/lib/documents/types";
 import { calculateLine, round2 } from "@/lib/documents/totals";
 import { expandBundle } from "@/lib/products/bundles";
@@ -41,7 +43,7 @@ type Props = {
     readOnly: boolean;
 };
 
-const cell = "h-8 w-full rounded-sm border border-slate-200 bg-white px-2 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-teal-500 disabled:bg-slate-50 disabled:text-slate-500";
+const cell = "h-8 w-full rounded-sm border border-slate-200 bg-white px-2 text-sm placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-teal-700 disabled:bg-slate-50 disabled:text-slate-600";
 const num = `${cell} text-right tabular-nums`;
 
 /** Keys for expanded bundle lines. Module-level, so nothing random is read while rendering. */
@@ -146,9 +148,9 @@ export function LineGrid({ lines, onChange, products, pricesIncludeTax, taxRate,
                 )}
             </div>
 
-            {/* Wider than a phone, so it scrolls on its own; focusable so a keyboard can scroll it too. */}
-            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Items">
-                <table className="w-full text-sm min-w-[900px]">
+            {/* On a tablet or wider it scrolls on its own, focusable so a keyboard can scroll it too; on a phone each line is a card. */}
+            <div className="md:overflow-x-auto" tabIndex={0} role="region" aria-label="Items">
+                <table data-mobile="lines" className="w-full text-sm md:min-w-[900px]">
                     <thead>
                         <tr className="text-[10px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
                             <th className="w-6"></th>
@@ -167,7 +169,7 @@ export function LineGrid({ lines, onChange, products, pricesIncludeTax, taxRate,
                     </thead>
                     <tbody>
                         {lines.length === 0 && (
-                            <tr><td colSpan={showCost ? 12 : 11} className="px-4 py-8 text-center text-sm text-slate-500">
+                            <tr data-empty><td colSpan={showCost ? 12 : 11} className="px-4 py-8 text-center text-sm text-slate-500">
                                 No lines yet. {readOnly ? "" : "Add a line, or type a product code to use its price."}
                             </td></tr>
                         )}
@@ -176,11 +178,11 @@ export function LineGrid({ lines, onChange, products, pricesIncludeTax, taxRate,
                             const margin = t.lineSubtotal > 0 ? round2(((t.lineSubtotal - t.cost) / t.lineSubtotal) * 100) : 0;
                             return (
                                 <tr key={line.key} className={line.bundleRole === "COMPONENT" ? "border-b border-slate-100 last:border-0 bg-slate-50/70 hover:bg-slate-50" : "border-b border-slate-100 last:border-0 hover:bg-slate-50/60"}>
-                                    <td className="text-center text-slate-300">
+                                    <td data-cell="grip" className="text-center text-slate-300">
                                         {/* What is inside a bundle sits under it, so the grid reads the way the document prints. */}
                                         {line.bundleRole === "COMPONENT" ? <span className="text-slate-500" title="Part of the bundle above">└</span> : <GripVertical className="w-3.5 h-3.5 inline" />}
                                     </td>
-                                    <td className="px-1 py-1">
+                                    <td data-cell="code" data-label="Code" className="px-1 py-1">
                                         <input
                                             className={cell}
                                             list="product-codes"
@@ -191,31 +193,37 @@ export function LineGrid({ lines, onChange, products, pricesIncludeTax, taxRate,
                                             aria-label={`Product code, line ${i + 1}`}
                                         />
                                     </td>
-                                    <td className="px-1 py-1">
+                                    <td data-cell="desc" data-label="Description" className="px-1 py-1">
                                         <input className={cell} value={line.description} disabled={readOnly} onChange={(e) => update(i, { description: e.target.value })} placeholder="What was done or supplied" aria-label={`Description, line ${i + 1}`} />
                                     </td>
-                                    <td className="px-1 py-1">
-                                        <select className={cell} value={line.lineType} disabled={readOnly} onChange={(e) => update(i, { lineType: e.target.value as LineType })} aria-label={`Type, line ${i + 1}`}>
-                                            {Object.entries(LINE_TYPE_LABELS).filter(([k]) => k !== "FREIGHT").map(([k, label]) => <option key={k} value={k}>{label}</option>)}
-                                        </select>
+                                    <td data-cell="type" data-label="Type" className="px-1 py-1">
+                                        <Choice
+                                            value={line.lineType}
+                                            disabled={readOnly}
+                                            onValueChange={(lineType) => update(i, { lineType: lineType as LineType })}
+                                            options={Object.entries(LINE_TYPE_LABELS).filter(([k]) => k !== "FREIGHT").map(([value, label]) => ({ value, label }))}
+                                            aria-label={`Type, line ${i + 1}`}
+                                        />
                                     </td>
-                                    <td className="px-1 py-1"><input type="number" step="0.01" className={num} value={line.quantity} disabled={readOnly} onChange={(e) => update(i, { quantity: Number(e.target.value) })} aria-label={`Quantity, line ${i + 1}`} /></td>
-                                    <td className="px-1 py-1"><input type="number" step="0.25" min="0" className={num} value={line.hours ?? ""} placeholder="—" disabled={readOnly} onChange={(e) => update(i, { hours: e.target.value === "" ? null : Number(e.target.value) })} aria-label={`Hours, line ${i + 1}`} /></td>
-                                    <td className="px-1 py-1"><input type="number" step="0.01" min="0" className={num} value={line.unitPrice} disabled={readOnly} onChange={(e) => update(i, { unitPrice: Number(e.target.value) })} aria-label={`Unit price, line ${i + 1}`} /></td>
+                                    <td data-cell="qty" data-label="Qty" className="px-1 py-1"><input type="number" step="0.01" className={num} value={line.quantity} disabled={readOnly} onChange={(e) => update(i, { quantity: Number(e.target.value) })} aria-label={`Quantity, line ${i + 1}`} /></td>
+                                    <td data-cell="hours" data-label="Hours" className="px-1 py-1"><input type="number" step="0.25" min="0" className={num} value={line.hours ?? ""} placeholder="—" disabled={readOnly} onChange={(e) => update(i, { hours: e.target.value === "" ? null : Number(e.target.value) })} aria-label={`Hours, line ${i + 1}`} /></td>
+                                    <td data-cell="price" data-label="Unit price" className="px-1 py-1"><input type="number" step="0.01" min="0" className={num} value={line.unitPrice} disabled={readOnly} onChange={(e) => update(i, { unitPrice: Number(e.target.value) })} aria-label={`Unit price, line ${i + 1}`} /></td>
                                     {showCost && (
-                                        <td className="px-1 py-1">
+                                        <td data-cell="cost" data-label="Unit cost" className="px-1 py-1">
                                             <input type="number" step="0.01" min="0" className={num} value={line.unitCost} disabled={readOnly} onChange={(e) => update(i, { unitCost: Number(e.target.value) })} aria-label={`Unit cost, line ${i + 1}`} />
-                                            {t.cost > 0 && <span className={`block text-[10px] text-right pr-1 ${margin < 0 ? "text-red-600" : "text-slate-500"}`}>{margin}% margin</span>}
+                                            {t.cost > 0 && <span className={`block text-xs tabular-nums text-right pr-1 ${margin < 0 ? "text-red-700" : "text-slate-600"}`}>{margin}% margin</span>}
                                         </td>
                                     )}
-                                    <td className="px-1 py-1"><input type="number" step="0.01" min="0" max="100" className={num} value={line.discountPercent} disabled={readOnly} onChange={(e) => update(i, { discountPercent: Number(e.target.value) })} aria-label={`Discount percent, line ${i + 1}`} /></td>
-                                    <td className="px-1 py-1"><input type="number" step="0.01" min="0" max="100" className={num} value={line.vatRate} disabled={readOnly} onChange={(e) => update(i, { vatRate: Number(e.target.value) })} aria-label={`VAT percent, line ${i + 1}`} /></td>
-                                    <td className="px-2 py-1 text-right tabular-nums font-medium text-slate-700">{money(t.lineTotal)}</td>
+                                    <td data-cell="disc" data-label="Disc %" className="px-1 py-1"><input type="number" step="0.01" min="0" max="100" className={num} value={line.discountPercent} disabled={readOnly} onChange={(e) => update(i, { discountPercent: Number(e.target.value) })} aria-label={`Discount percent, line ${i + 1}`} /></td>
+                                    <td data-cell="vat" data-label="VAT %" className="px-1 py-1"><input type="number" step="0.01" min="0" max="100" className={num} value={line.vatRate} disabled={readOnly} onChange={(e) => update(i, { vatRate: Number(e.target.value) })} aria-label={`VAT percent, line ${i + 1}`} /></td>
+                                    <td data-cell="total" data-label="Line total" className="px-2 py-1 text-right tabular-nums font-medium text-slate-700">{money(t.lineTotal)}</td>
                                     {!readOnly && (
-                                        <td className="px-1 py-1 text-center">
-                                            <button type="button" onClick={() => onChange((prev) => prev.filter((_, j) => j !== i))} className="relative hit-area text-slate-500 hover:text-red-600" aria-label={`Remove line ${i + 1}`} title="Remove line">
-                                                <Trash2 className="w-4 h-4" />
-                                            </button>
+                                        <td data-cell="remove" className="px-1 py-1 text-center">
+                                            <Tip text="Remove line">
+                                                <button type="button" onClick={() => onChange((prev) => prev.filter((_, j) => j !== i))} className="relative hit-area text-slate-600 hover:text-red-700" aria-label={`Remove line ${i + 1}`}>
+                                                    <Trash2 className="w-4 h-4" aria-hidden />
+                                                </button>
+                                            </Tip>
                                         </td>
                                     )}
                                 </tr>

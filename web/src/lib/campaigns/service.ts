@@ -1,7 +1,7 @@
 import "server-only";
 import type { MessageChannel, Tenant } from "@prisma/client";
 import type { TenantContext } from "@/lib/auth/session";
-import type { TenantDb, TenantTx } from "@/lib/tenant-db";
+import type { TenantTx } from "@/lib/tenant-db";
 import { driverFor } from "@/lib/messaging/drivers";
 import { renderTemplate } from "@/lib/templates/merge";
 import { workshopValues } from "@/lib/templates/values";
@@ -24,13 +24,15 @@ const hasLink = (body: string) => /\{\{\s*link\s*\}\}/i.test(body);
 
 export async function createCampaign(
     tx: TenantTx,
-    db: TenantDb,
     tenant: Tenant,
     membershipId: string,
     input: CampaignInput,
     filters: AudienceFilters,
 ): Promise<{ id: string; recipients: number }> {
-    const audience = await findAudience(db, tenant, filters);
+    // Through the transaction. The outer client inside a transaction reaches the
+    // database on another connection with no tenant set, and row-level security
+    // answered every campaign with "Nobody matches".
+    const audience = await findAudience(tx, tenant, filters);
     if (audience.length === 0) throw new Error("Nobody matches that audience, so there is nothing to send.");
     const campaign = await tx.campaign.create({
         data: {

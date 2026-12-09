@@ -9,10 +9,12 @@ import { dateShort } from "@/lib/format";
 import { DownloadIcon } from "@/components/exports/DownloadPair";
 import { Pager } from "@/components/ui/pager";
 import { ListHeader } from "@/components/layout/ListHeader";
+import { Tip } from "@/components/ui/tip";
 
 type Data = Awaited<ReturnType<typeof listVehicles>>;
 
-export function VehicleList({ tenant, data, q, archived }: { tenant: string; data: Data; q: string; archived: boolean }) {
+/** `canExport`: the download route serves only roles that may view reports, so the icon shows only to them. */
+export function VehicleList({ tenant, data, q, archived, canExport }: { tenant: string; data: Data; q: string; archived: boolean; canExport: boolean }) {
     const base = `/${tenant}/dashboard`;
     const pageHref = (p: number) => {
         const params = new URLSearchParams();
@@ -29,7 +31,7 @@ export function VehicleList({ tenant, data, q, archived }: { tenant: string; dat
             <Card className="rounded-none shadow-none border border-slate-200 gap-0 py-0">
                 <ListHeader icon={Car} title="Vehicles" count={data.total} noun={data.total === 1 ? "vehicle" : "vehicles"}>
                     <CustomerListControls q={q} archived={archived} />
-                    <DownloadIcon tenant={tenant} report="vehicles" params={{ archived: archived ? "1" : undefined }} title="Download every vehicle as a spreadsheet" />
+                    {canExport && <DownloadIcon tenant={tenant} report="vehicles" params={{ archived: archived ? "1" : undefined }} title="Download every vehicle as a spreadsheet" />}
                     <Button asChild size="sm" className="h-8">
                         <Link href={`${base}/vehicles/new`}><Plus className="h-4 w-4" aria-hidden="true" />New vehicle</Link>
                     </Button>
@@ -61,7 +63,7 @@ export function VehicleList({ tenant, data, q, archived }: { tenant: string; dat
                                     <TableCell data-label="Odometer" className="py-2 text-right tabular-nums text-slate-600">{v.odometer?.toLocaleString("en-NA") ?? ""}</TableCell>
                                     <TableCell data-label="Licence disc" className={`py-2 tabular-nums ${flag(v.licenceExpiry)}`}>{dateShort(v.licenceExpiry)}</TableCell>
                                     <TableCell className={`py-2 tabular-nums ${flag(v.roadworthyExpiry)}`}>{dateShort(v.roadworthyExpiry)}</TableCell>
-                                    <TableCell className="relative hit-area py-2 pr-4 text-right"><Link href={`${base}/vehicles/${v.id}`} className="inline-flex items-center justify-center w-8 h-7 rounded-sm border border-teal-500 text-teal-700 bg-white hover:bg-teal-50 shadow-sm" title="Edit"><Pencil className="w-4 h-4" /></Link></TableCell>
+                                    <TableCell className="relative hit-area py-2 pr-4 text-right"><Tip text="Edit"><Link href={`${base}/vehicles/${v.id}`} aria-label={`Edit ${v.plate}`} className="inline-flex items-center justify-center w-8 h-7 rounded-sm border border-teal-700 text-teal-700 bg-white hover:bg-slate-50"><Pencil className="w-4 h-4" aria-hidden /></Link></Tip></TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>

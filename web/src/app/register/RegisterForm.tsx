@@ -1,5 +1,6 @@
 "use client";
 
+import type * as React from "react";
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { registerAction } from "@/lib/auth/actions";
@@ -7,10 +8,18 @@ import { slugify } from "@/lib/slug";
 import { COUNTRY_DEFAULTS } from "@/lib/tenant/country";
 import { initialActionState } from "@/lib/forms";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input as BaseInput } from "@/components/ui/input";
+import { Choice } from "@/components/ui/choice";
 import { PLANS, VAT_RATE, withVat } from "@/lib/pricing/plans";
 import { money } from "@/lib/format";
 import { Label } from "@/components/ui/label";
+import { authButton, authField } from "@/components/public/auth-controls";
+import { cn } from "@/lib/utils";
+
+// The sign-in page's fields: every way in looks like one room.
+function Input({ className, ...props }: React.ComponentProps<typeof BaseInput>) {
+    return <BaseInput className={cn(authField, className)} {...props} />;
+}
 
 function Field({ label, name, error, children }: { label: string; name: string; error?: string[]; children: React.ReactNode }) {
     return (
@@ -83,9 +92,14 @@ export function RegisterForm({ host, initialPlan }: { host: string; initialPlan?
                 </p>
             </Field>
             <Field label="Country" name="country" error={state.errors?.country}>
-                <select id="country" name="country" value={country} onChange={(e) => setCountry(e.target.value)} className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm">
-                    {Object.entries(COUNTRY_DEFAULTS).map(([code, c]) => <option key={code} value={code}>{c.name}</option>)}
-                </select>
+                <Choice
+                    id="country"
+                    name="country"
+                    value={country}
+                    onValueChange={setCountry}
+                    options={Object.entries(COUNTRY_DEFAULTS).map(([code, c]) => ({ value: code, label: c.name }))}
+                    className="h-9 px-3"
+                />
                 <p className="text-xs text-slate-500">Sets {local.currency}, {local.taxName} at {local.taxRate}% and {local.timezone.split("/")[1]} time. You can change any of it later.</p>
             </Field>
             <div className="grid grid-cols-2 gap-3">
@@ -114,7 +128,7 @@ export function RegisterForm({ host, initialPlan }: { host: string; initialPlan?
                 </ol>
             </div>
             {state.message && !state.ok && <p className="text-sm text-red-600" role="alert">{state.message}</p>}
-            <Button type="submit" className="w-full bg-teal-700 hover:bg-teal-800" disabled={pending}>
+            <Button type="submit" className={authButton} disabled={pending}>
                 {pending ? "Registering…" : "Register workshop"}
             </Button>
             <p className="text-center text-sm text-slate-500">

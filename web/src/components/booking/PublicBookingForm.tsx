@@ -3,13 +3,16 @@
 import { useActionState } from "react";
 import { initialActionState } from "@/lib/forms";
 import { requestBooking } from "@/lib/bookings/public-actions";
+import { authButton, authField } from "@/components/public/auth-controls";
+import { cn } from "@/lib/utils";
+import { fieldClass } from "@/components/ui/input";
 
-const input = "h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500";
+const input = cn(fieldClass, authField);
 
 function Field({ label, name, error, children }: { label: string; name: string; error?: string; children: React.ReactNode }) {
     return (
         <label htmlFor={name} className="block space-y-1">
-            <span className="text-sm font-medium text-slate-700">{label}</span>
+            <span className="text-[14px] font-semibold text-slate-900">{label}</span>
             {children}
             {error && <span className="block text-sm text-red-600">{error}</span>}
         </label>
@@ -42,15 +45,15 @@ export function PublicBookingForm({ slug, type, day, time }: { slug: string; typ
                 <Field label="Vehicle" name="vehicle"><input id="vehicle" name="vehicle" placeholder="Toyota Hilux 2018" className={input} /></Field>
             </div>
             <Field label="Anything we should know? (optional)" name="notes">
-                <textarea id="notes" name="notes" rows={3} maxLength={500} className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500" />
+                <textarea id="notes" name="notes" rows={3} maxLength={500} className={cn(fieldClass, authField, "h-auto py-3")} />
             </Field>
 
-            {state.message && !state.ok && <p className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">{state.message}</p>}
+            {state.message && !state.ok && <p className="border-l-2 border-red-700 bg-white py-1 pl-3 text-sm text-red-800" role="alert">{state.message}</p>}
 
-            <button type="submit" disabled={pending} className="h-12 w-full rounded-md bg-teal-700 text-base font-semibold text-white hover:bg-teal-800 disabled:opacity-60">
+            <button type="submit" disabled={pending} className={authButton}>
                 {pending ? "Sending…" : "Request this booking"}
             </button>
-            <p className="text-center text-xs text-slate-500">The workshop confirms every booking. You will hear from them on WhatsApp.</p>
+            <p className="text-center text-[13px] text-slate-600">The workshop confirms every booking. You will hear from them on WhatsApp.</p>
         </form>
     );
 }

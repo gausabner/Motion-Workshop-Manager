@@ -89,7 +89,8 @@ export async function marginReport(db: TenantDb, _tenant: Tenant, from: Date, to
     }
 
     const withPercent = (rows: MarginRow[]) =>
-        rows.map((r) => ({ ...r, margin: { ...r.margin, percent: r.margin.sales === 0 ? null : round2((r.margin.profit / r.margin.sales) * 100) } }));
+        // Net sales at or below nil (a row that is all credit notes) has no margin to speak of; a credited part with no cost read as 100%.
+        rows.map((r) => ({ ...r, margin: { ...r.margin, percent: r.margin.sales <= 0 ? null : round2((r.margin.profit / r.margin.sales) * 100) } }));
     const byProfit = (a: MarginRow, b: MarginRow) => b.margin.profit - a.margin.profit;
 
     return {

@@ -27,6 +27,23 @@ export function stateOnProcess(type: DocumentType, total: number): DocumentState
 }
 
 /**
+ * Whether an invoice is on the books: processed, whether or not it has since
+ * been paid in full. CLOSED came after the credit-note and "sent" rules were
+ * written, and a paid invoice lost both — the commonest credit note of all
+ * ("they paid, then brought a part back") could not be raised.
+ */
+export function isPosted(state: DocumentState): boolean {
+    return state === "PROCESSED" || state === "CLOSED";
+}
+
+/** Why this document cannot be credited, or null if it can. */
+export function creditNoteError(state: DocumentState, type: DocumentType): string | null {
+    if (type !== "INVOICE" && type !== "CASH_SALE") return "Only an invoice or a cash sale can be credited.";
+    if (!isPosted(state)) return "Only a processed invoice can be credited.";
+    return null;
+}
+
+/**
  * The state after a document's allocations change — a payment posted, or a
  * payment voided. Matches the benchmark: a part payment leaves it PROCESSED,
  * full settlement closes it, and voiding a payment re-opens it. Drafts, voided

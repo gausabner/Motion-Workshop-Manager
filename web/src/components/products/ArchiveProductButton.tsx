@@ -8,7 +8,7 @@ export function ArchiveProductButton({ tenant, id, archived }: { tenant: string;
     const [pending, start] = useTransition();
     return (
         <Button type="button" size="sm" variant="outline" className="h-8" disabled={pending} onClick={() => start(() => archiveProduct(tenant, id, !archived))}>
-            {pending ? "…" : archived ? "Put back on the list" : "Archive"}
+            {pending ? "…" : archived ? "Restore" : "Archive"}
         </Button>
     );
 }

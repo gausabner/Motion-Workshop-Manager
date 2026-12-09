@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Field as UiField, FieldLabel } from "@ui-sdk/react/field";
+import { Choice } from "@/components/ui/choice";
 import { marginPercent, matrixWarnings, priceFrom, type Band } from "@/lib/products/matrix";
 import { previewRepriceAction, repriceMatrixAction, saveMatrixAction, deleteMatrixAction } from "@/lib/products/matrix-actions";
 import type { MatrixRecord } from "@/lib/products/matrix-service";
@@ -47,21 +49,28 @@ export function MatrixEditor({ tenant, matrix, currency }: { tenant: string; mat
             <section className="rounded-sm border border-slate-200 bg-white">
                 <div className="grid gap-3 px-4 py-3 sm:grid-cols-2 lg:grid-cols-4">
                     <label className="space-y-1 text-sm"><span className="text-slate-600">Name</span><input value={name} onChange={(e) => setName(e.target.value)} className={`${cell} h-9 w-full`} /></label>
-                    <label className="space-y-1 text-sm"><span className="text-slate-600">The percentage is</span>
-                        <select value={basis} onChange={(e) => setBasis(e.target.value as typeof basis)} className={`${cell} h-9 w-full`}>
-                            <option value="MARKUP">added to the cost (markup)</option>
-                            <option value="MARGIN">taken out of the price (margin)</option>
-                        </select>
-                    </label>
-                    <label className="space-y-1 text-sm"><span className="text-slate-600">Round prices</span>
-                        <select value={rounding} onChange={(e) => setRounding(e.target.value as typeof rounding)} className={`${cell} h-9 w-full`}>
-                            <option value="NONE">not at all</option>
-                            <option value="WHOLE">up to the next whole</option>
-                            <option value="NEAREST_5">up to the next 5</option>
-                            <option value="NEAREST_10">up to the next 10</option>
-                            <option value="ENDS_99">up to the next .99</option>
-                        </select>
-                    </label>
+                    <UiField className="space-y-1 text-sm"><FieldLabel className="text-slate-600">The percentage is</FieldLabel>
+                        <Choice
+                            value={basis}
+                            onValueChange={(next) => setBasis(next as typeof basis)}
+                            options={[{ value: "MARKUP", label: "added to the cost (markup)" }, { value: "MARGIN", label: "taken out of the price (margin)" }]}
+                            className="h-9 w-full"
+                        />
+                    </UiField>
+                    <UiField className="space-y-1 text-sm"><FieldLabel className="text-slate-600">Round prices</FieldLabel>
+                        <Choice
+                            value={rounding}
+                            onValueChange={(next) => setRounding(next as typeof rounding)}
+                            options={[
+                                { value: "NONE", label: "not at all" },
+                                { value: "WHOLE", label: "up to the next whole" },
+                                { value: "NEAREST_5", label: "up to the next 5" },
+                                { value: "NEAREST_10", label: "up to the next 10" },
+                                { value: "ENDS_99", label: "up to the next .99" },
+                            ]}
+                            className="h-9 w-full"
+                        />
+                    </UiField>
                     <label className="flex items-end gap-2 pb-2 text-sm text-slate-600">
                         <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="accent-teal-700" />In use
                     </label>
@@ -117,7 +126,7 @@ export function MatrixEditor({ tenant, matrix, currency }: { tenant: string; mat
                             })}
                         </tbody>
                     </table>
-                    <p className="border-t border-slate-100 px-4 py-2 text-[11px] text-slate-500">Cost on the left, what it would sell for on the right, and the margin that leaves.</p>
+                    <p className="border-t border-slate-100 px-4 py-2 text-xs text-slate-500">Cost on the left, what it would sell for on the right, and the margin that leaves.</p>
                 </section>
             </div>
 

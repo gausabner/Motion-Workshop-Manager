@@ -10,13 +10,15 @@ import { AGEING_BUCKETS, AGEING_LABELS } from "@/lib/payments/allocation";
 import { businessToday } from "@/lib/tenant/today";
 import { dateShort, money, whatsappLink } from "@/lib/format";
 import { DownloadPair } from "@/components/exports/DownloadPair";
+import { Tip } from "@/components/ui/tip";
 import { TERM, tabTitle } from "@/lib/copy/terms";
+import { includes, PLAN_NAMES, FEATURES } from "@/lib/plans/features";
 
 export const metadata = { title: tabTitle(TERM.debtors) };
 
 export default async function ReceivablesPage({ params }: { params: Promise<{ tenant: string }> }) {
     const { tenant: slug } = await params;
-    const { db, tenant, membership } = await requireTenant(slug);
+    const { db, tenant, membership, plan } = await requireTenant(slug);
     if (!can(membership, "reports:view"))
         return <AccessDenied tenant={slug} group={membership.group} needs="see reports" />;
 
@@ -34,7 +36,7 @@ export default async function ReceivablesPage({ params }: { params: Promise<{ te
                     </div>
                     <div className="flex items-center gap-3">
                         <span className="text-xs text-slate-600">As at {dateShort(asAt)}</span>
-                        <DownloadPair tenant={slug} report="debtors" from="audit" />
+                        <DownloadPair tenant={slug} report="debtors" from="audit" locked={includes(plan, "auditPack") ? undefined : { feature: "auditPack", plan: PLAN_NAMES[FEATURES.auditPack.plan] }} />
                     </div>
                 </CardHeader>
 
@@ -76,13 +78,17 @@ export default async function ReceivablesPage({ params }: { params: Promise<{ te
                                             ))}
                                             <TableCell data-label="Owing" className={`py-2 text-right tabular-nums font-semibold ${r.ageing.total < 0 ? "text-teal-700" : "text-slate-800"}`}>{money(r.ageing.total)}</TableCell>
                                             <TableCell className="pr-4 py-2 text-right whitespace-nowrap">
-                                                <Link href={`${base}/customers/${r.customerId}/statement`} className="relative hit-area inline-flex items-center gap-1 text-xs text-slate-500 hover:text-teal-700" title="Statement">
-                                                    <FileText className="w-3.5 h-3.5" />
-                                                </Link>
+                                                <Tip text="Statement">
+                                                    <Link href={`${base}/customers/${r.customerId}/statement`} aria-label={`Statement for ${r.name}`} className="relative hit-area inline-flex items-center gap-1 text-xs text-slate-600 hover:text-teal-700">
+                                                        <FileText className="w-3.5 h-3.5" aria-hidden />
+                                                    </Link>
+                                                </Tip>
                                                 {wa && (
-                                                    <a href={wa} target="_blank" rel="noopener noreferrer" className="relative hit-area ml-3 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-teal-700" title={`WhatsApp ${r.mobile}`}>
-                                                        <MessageCircle className="w-3.5 h-3.5" />
-                                                    </a>
+                                                    <Tip text={`WhatsApp ${r.mobile}`}>
+                                                        <a href={wa} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${r.name} (opens in a new tab)`} className="relative hit-area ml-3 inline-flex items-center gap-1 text-xs text-slate-600 hover:text-teal-700">
+                                                            <MessageCircle className="w-3.5 h-3.5" aria-hidden />
+                                                        </a>
+                                                    </Tip>
                                                 )}
                                             </TableCell>
                                         </TableRow>

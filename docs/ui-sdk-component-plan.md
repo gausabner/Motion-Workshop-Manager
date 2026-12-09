@@ -23,7 +23,7 @@ hand:
 - the Process, Split and Send dialogs drop focus to the page on close;
 - the site switcher declares a menu without menu keys;
 - form errors and hints are not tied to their fields;
-- the diary and the job board work by pointer only.
+- the diary and the job board worked by pointer only (fixed in phase 4).
 
 Those are exactly the parts UI SDK ships.
 
@@ -141,6 +141,38 @@ Not UI SDK's job, and needed anyway:
 5. **Agent-ready.** One `createAgent` bridge in a client module, with
    `data-agent-confirm` on every money and sending action, and the agent test
    for each migrated screen.
+
+### Where it stands (5 December 2026)
+
+- **Phases 1 and 2:** done.
+- **Phase 3:** done. Date Input is now built: `components/ui/date-pick.tsx`
+  wraps ui-sdk's Date Picker (typed day first, with the calendar), and
+  `components/ui/time-pick.tsx` wraps Time Input on the 24-hour clock, with
+  `DateTimePick` for a day and a time (the calendar's look goes on a span inside
+  `CalendarDay`, which is the table cell). `TextField` sends `type="date"`,
+  `"time"` and `"datetime-local"` to them, so no native date field is left.
+  Select lives in `components/ui/choice.tsx`, Tooltip in
+  `components/ui/tip.tsx`, and Number Input behind `TextField type="number"`.
+  Segmented Control draws its selected fill with
+  `SegmentedControlIndicator`, which slides between choices; the fill falls
+  back to the checked item until the indicator is placed, and does not move
+  under reduced motion.
+- **Phase 4:** done. The job board is on `components/jobs/board.ts`
+  (keyboard and grip moves, announced, `moveTo` for agents). The diary's day
+  view is on `components/diary/day-spans.ts`, a primitive over ui-sdk's
+  `createSpans`: Up and Down move a booking a slot, Left and Right change the
+  mechanic, Shift with Up or Down changes its length, and a drag of the
+  booking or its bottom edge does the same. Keyboard moves save once the keys
+  stop, and a refused move slides back. The week view is on
+  `components/diary/week-lists.ts`, over `createTransfer`: Space picks a
+  booking up, Left and Right change the day, Space puts it down; time and
+  mechanic stay. Every step is read out. `createSpans` replaced the
+  `createGridFocus` plan: it carries the drag, the resize and the
+  announcements that a grid of slots would have had to build.
+- **Phase 5:** done. `components/agent/AgentBridge.tsx` holds the one bridge.
+  A marked step waits for the person in a dialog the agent cannot see. The
+  marks cover payments, refunds, processing, sending, signing, issuing, phone
+  approvals, campaign sends and booking approval.
 
 Each phase ends as the repository's other parts do:
 

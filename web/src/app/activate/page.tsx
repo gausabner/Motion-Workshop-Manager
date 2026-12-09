@@ -1,7 +1,5 @@
 import { redirect } from "next/navigation";
-import Link from "next/link";
-import { ACCENT_ON_DARK, MotionLockup } from "@/components/brand/MotionLogo";
-import { HeroField } from "@/components/public/HeroField";
+import { AuthShell } from "@/components/public/AuthShell";
 import { StepProgress } from "@/components/auth/StepProgress";
 import { PlanChooser, type ChoosablePlan } from "@/app/activate/PlanChooser";
 import { PaymentDetails } from "@/app/activate/PaymentDetails";
@@ -53,71 +51,62 @@ export default async function ActivatePage() {
     const chosen = pending.subscription;
 
     return (
-        <main className="relative flex min-h-svh items-center justify-center overflow-hidden bg-teal-950 p-6">
-            <HeroField tone="deep" />
+        <AuthShell
+            width="2xl"
+            art={false}
+            end={
+                // A way out: somebody signed in to a workshop that cannot be used has no other navigation from here.
+                <form action={logoutAction}>
+                    <button type="submit" className="inline-flex min-h-11 items-center text-[14px] font-medium text-slate-900 hover:text-teal-700">
+                        Sign out
+                    </button>
+                </form>
+            }
+        >
+            <div>
+                <StepProgress steps={REGISTER_STEPS} current={chosen ? "pay" : "plan"} />
 
-            <div className="relative z-10 w-full max-w-2xl">
-                <MotionLockup className="mb-7 w-64 text-white" accent={ACCENT_ON_DARK} animated />
-
-                <div className="rounded-2xl border border-white/10 bg-white p-8 shadow-2xl shadow-teal-950/50">
-                    <StepProgress steps={REGISTER_STEPS} current={chosen ? "pay" : "plan"} />
-
-                    <div className="mt-7">
-                        {/* Order matters, and was wrong. Bank details were
-                            checked first, so a deployment without them hid the
-                            chooser from a workshop that had no plan — the plan
-                            could never be chosen at all. A plan needs no bank
-                            account; only the payment step does. */}
-                        {!chosen ? (
-                            <PlanChooser plans={choosablePlans()} vatRate={VAT_RATE} />
-                        ) : !bank ? (
-                            // Configuration is missing, so there is nowhere to
-                            // send anybody. Said plainly rather than shown as a
-                            // half-filled bank panel: a customer who goes
-                            // looking for the account number elsewhere is how
-                            // people pay the wrong account.
-                            <div>
-                                <h1 className="text-[22px] font-semibold tracking-tight text-slate-900">Payment details are not yet available</h1>
-                                <p className="mt-2 text-[14px] leading-relaxed text-slate-600">
-                                    Your workshop is registered. Contact us and we will send the payment details to you directly.
-                                </p>
-                                {support().email && (
-                                    <a
-                                        href={`mailto:${support().email}`}
-                                        className="mt-4 inline-flex min-h-11 items-center text-[14px] font-medium text-teal-700 hover:underline"
-                                    >
-                                        {support().email}
-                                    </a>
-                                )}
-                            </div>
-                        ) : (
-                            <PaymentDetails
-                                workshopName={pending.workshopName}
-                                planName={chosen.planName}
-                                {...summaryFor(chosen.priceAmount)}
-                                reference={chosen.reference}
-                                bank={bank}
-                                supportEmail={support().email}
-                            />
-                        )}
-                    </div>
-                </div>
-
-                <div className="mt-6 flex items-center justify-between gap-4 text-[13px]">
-                    <Link href="/support" className="text-teal-100/70 hover:text-white">
-                        Need help?
-                    </Link>
-                    {/* A way out. Somebody signed in to a workshop that cannot be
-                        used has no other navigation from here, and offering none
-                        would strand them on this page. */}
-                    <form action={logoutAction}>
-                        <button type="submit" className="min-h-11 text-teal-100/70 hover:text-white">
-                            Sign out
-                        </button>
-                    </form>
+                <div className="mt-7">
+                    {/* Order matters, and was wrong. Bank details were
+                        checked first, so a deployment without them hid the
+                        chooser from a workshop that had no plan — the plan
+                        could never be chosen at all. A plan needs no bank
+                        account; only the payment step does. */}
+                    {!chosen ? (
+                        <PlanChooser plans={choosablePlans()} vatRate={VAT_RATE} />
+                    ) : !bank ? (
+                        // Configuration is missing, so there is nowhere to
+                        // send anybody. Said plainly rather than shown as a
+                        // half-filled bank panel: a customer who goes
+                        // looking for the account number elsewhere is how
+                        // people pay the wrong account.
+                        <div>
+                            <h1 className="text-[22px] font-semibold tracking-tight text-slate-900">Payment details are not yet available</h1>
+                            <p className="mt-2 text-[14px] leading-relaxed text-slate-600">
+                                Your workshop is registered. Contact us and we will send the payment details to you directly.
+                            </p>
+                            {support().email && (
+                                <a
+                                    href={`mailto:${support().email}`}
+                                    className="mt-4 inline-flex min-h-11 items-center text-[14px] font-medium text-teal-700 hover:underline"
+                                >
+                                    {support().email}
+                                </a>
+                            )}
+                        </div>
+                    ) : (
+                        <PaymentDetails
+                            workshopName={pending.workshopName}
+                            planName={chosen.planName}
+                            {...summaryFor(chosen.priceAmount)}
+                            reference={chosen.reference}
+                            bank={bank}
+                            supportEmail={support().email}
+                        />
+                    )}
                 </div>
             </div>
-        </main>
+        </AuthShell>
     );
 }
 

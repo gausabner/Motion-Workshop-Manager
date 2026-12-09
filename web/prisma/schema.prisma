@@ -2176,7 +2176,8 @@ model SupplierInvoice {
   tenantId         String
   supplierId       String
   /// Their number, not ours: we are not numbering the supplier's document.
-  supplierNumber   String
+  /// Null until it is typed: a draft often starts before the paper arrives, and unknowns must not clash.
+  supplierNumber   String?
   otherReference   String?
   state            SupplierInvoiceState @default(DRAFT)
   postDate         DateTime             @db.Date

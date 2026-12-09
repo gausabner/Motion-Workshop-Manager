@@ -10,6 +10,7 @@ import { bookableDays } from "@/lib/bookings/availability";
 import { onlineBookingSettings } from "@/lib/settings/schema";
 import { toInternational } from "@/lib/messaging/phone";
 import { fromZoned, parseMinute } from "@/lib/diary/time";
+import { clientAddress } from "@/lib/http/client-address";
 
 /**
  * The one form in the app anyone on the internet can submit. It creates a
@@ -20,7 +21,7 @@ const PER_HOUR = 5;
 
 async function requesterHash(): Promise<string | null> {
     const h = await headers();
-    const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || null;
+    const ip = clientAddress(h);
     if (!ip) return null;
     return createHash("sha256").update(`booking.${ip}.${process.env.SESSION_SECRET ?? ""}`).digest("hex");
 }

@@ -6,7 +6,7 @@ import { assertCan } from "@/lib/auth/permissions";
 import { fromZod } from "@/lib/forms";
 import { customerSchema } from "@/lib/customers/schema";
 import { vehicleSchema } from "@/lib/vehicles/schema";
-import type { PickerHit, QuickCreateResult, VehicleHit } from "@/lib/search/types";
+import type { EverythingHits, PickerHit, QuickCreateResult, VehicleHit } from "@/lib/search/types";
 import { customerHit, vehicleHit } from "@/lib/search/hits";
 
 /**
@@ -161,4 +161,51 @@ export async function quickCreateVehicle(
     const created = await db.vehicle.create({ data: { ...data, tenantId: tenant.id }, select: VEHICLE_SELECT });
     await db.auditEvent.create({ data: { tenantId: tenant.id, actorUserId: user.id, entityType: "Vehicle", entityId: created.id, action: "CREATED", diff: { via: "picker" } } });
     return { ok: true, hit: vehicleHit(created) };
+}
+
+/**
+ * The header's universal search: customers, vehicles and documents in one
+ * answer, a few of each. A document is found by its number, with its date,
+ * customer and state beside it, so two job cards that share a number (one
+ * voided, one live) can be told apart before opening either.
+ */
+export async function searchEverything(slug: string, query: string): Promise<EverythingHits> {
+    const { db } = await requireTenant(slug);
+    const tokens = tokensOf(query);
+    if (!tokens.length) return { customers: [], vehicles: [], documents: [] };
+
+    const [customers, vehicles, documents] = await Promise.all([
+        searchCustomers(slug, query),
+        searchVehicles(slug, query, null),
+        tokens.some((t) => /\d/.test(t))
+            ? db.document.findMany({
+                  where: {
+                      AND: tokens.filter((t) => /\d/.test(t)).map((t): Prisma.DocumentWhereInput => ({
+                          OR: [{ number: { contains: t, mode: "insensitive" } }, { jobNumber: { contains: t, mode: "insensitive" } }],
+                      })),
+                  },
+                  orderBy: [{ postDate: "desc" }],
+                  take: 8,
+                  select: {
+                      id: true, type: true, state: true, number: true, jobNumber: true, postDate: true, total: true,
+                      customer: { select: { firstName: true, lastName: true } }, vehicle: { select: { plate: true } },
+                  },
+              })
+            : Promise.resolve([]),
+    ]);
+
+    return {
+        customers: customers.slice(0, 5),
+        vehicles: vehicles.slice(0, 5),
+        documents: documents.map((d) => ({
+            id: d.id,
+            type: d.type,
+            state: d.state,
+            number: d.number ?? d.jobNumber ?? null,
+            date: d.postDate.toISOString().slice(0, 10),
+            total: d.total.toNumber(),
+            customer: d.customer ? [d.customer.lastName, d.customer.firstName].filter(Boolean).join(", ") : null,
+            plate: d.vehicle?.plate ?? null,
+        })),
+    };
 }

@@ -3,7 +3,7 @@ import type { Tenant } from "@prisma/client";
 import type { TenantTx } from "@/lib/tenant-db";
 import { allocateNumber } from "@/lib/documents/numbering";
 import { recalculate } from "@/lib/documents/recalculate";
-import { decisionError, stateAfterDecisions, toConvert } from "@/lib/inspections/rules";
+import { decisionError, stateAfterDecisions, stateOnSend, toConvert } from "@/lib/inspections/rules";
 
 /**
  * Inspections, inside transactions (R5). Plain module, so it runs against a
@@ -80,12 +80,17 @@ export async function saveItems(tx: TenantTx, inspectionId: string, patches: Ite
 
 /** Put it to the customer. There has to be something to put. */
 export async function requestApproval(tx: TenantTx, inspectionId: string): Promise<void> {
-    const inspection = await tx.inspection.findUnique({ where: { id: inspectionId }, select: { state: true, documentId: true, items: { select: { urgent: true, soon: true } } } });
+    const inspection = await tx.inspection.findUnique({
+        where: { id: inspectionId },
+        select: { state: true, documentId: true, items: { select: { urgent: true, soon: true, checked: true, estimate: true, approvedAt: true, declinedAt: true } } },
+    });
     if (!inspection) throw new Error("This inspection no longer exists. Refresh the page.");
     if (inspection.state !== "DRAFT") throw new Error("This inspection has already been sent.");
     if (!inspection.items.some((i) => i.urgent || i.soon)) throw new Error("Nothing is marked red or amber, so there is nothing to approve. Finalise it instead.");
-    await tx.inspection.update({ where: { id: inspectionId }, data: { state: "REQUESTED", requestedAt: new Date() } });
-    if (inspection.documentId) {
+    // Answers kept through an Edit still count: with every finding answered, it is not waiting on the customer.
+    const state = stateOnSend(inspection.items.map((i) => ({ ...i, estimate: toNumber(i.estimate) })));
+    await tx.inspection.update({ where: { id: inspectionId }, data: { state, requestedAt: new Date() } });
+    if (inspection.documentId && state === "REQUESTED") {
         await tx.document.updateMany({ where: { id: inspection.documentId, jobStatus: { not: null } }, data: { jobStatus: "WAITING_FOR_CUSTOMER_APPROVAL" } });
     }
 }

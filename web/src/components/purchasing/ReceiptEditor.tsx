@@ -4,10 +4,15 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Field as UiField, FieldLabel } from "@ui-sdk/react/field";
+import { Choice } from "@/components/ui/choice";
+import { ReasonDialog } from "@/components/ui/reason-dialog";
 import { costTotals, keepMarginPrice, unitCostExTax } from "@/lib/purchasing/rules";
 import { processInvoiceAction, saveInvoiceAction, voidInvoiceAction } from "@/lib/purchasing/actions";
 import type { SupplierInvoiceRecord } from "@/lib/purchasing/queries";
 import { money } from "@/lib/format";
+import { DatePick } from "@/components/ui/date-pick";
+import { SaveStatus } from "@/components/ui/save-status";
 
 type Options = { suppliers: { id: string; companyName: string }[]; products: { id: string; itemCode: string; description: string; cost: number; price: number; requiresSerial?: boolean }[]; jobs: { id: string; label: string }[] };
 type Line = {
@@ -30,7 +35,7 @@ export function ReceiptEditor({ tenant, invoice, options, currency }: { tenant: 
     const router = useRouter();
     const editable = invoice.state === "DRAFT";
     const [supplierId, setSupplierId] = useState(invoice.supplier.id);
-    const [supplierNumber, setSupplierNumber] = useState(invoice.supplierNumber);
+    const [supplierNumber, setSupplierNumber] = useState(invoice.supplierNumber ?? "");
     const [otherReference, setOtherReference] = useState(invoice.otherReference ?? "");
     const [postDate, setPostDate] = useState(invoice.postDate);
     const [dueDate, setDueDate] = useState(invoice.dueDate ?? "");
@@ -50,6 +55,7 @@ export function ReceiptEditor({ tenant, invoice, options, currency }: { tenant: 
     );
     const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
     const [busy, start] = useTransition();
+    const [voiding, setVoiding] = useState(false);
 
     const totals = costTotals(lines.map((l) => ({ quantity: l.quantity, unitCost: l.unitCost, taxExempt: l.taxExempt })), { taxRate, pricesIncludeTax, freight });
     const set = (i: number, patch: Partial<Line>) => setLines((ls) => ls.map((l, n) => (n === i ? { ...l, ...patch } : l)));
@@ -99,14 +105,12 @@ export function ReceiptEditor({ tenant, invoice, options, currency }: { tenant: 
         <div className="space-y-4">
             <section className="rounded-sm border border-slate-200 bg-white">
                 <div className="grid gap-3 px-4 py-3 sm:grid-cols-2 lg:grid-cols-4">
-                    <label className="space-y-1 text-sm"><span className="text-slate-600">Supplier</span>
-                        <select value={supplierId} onChange={(e) => setSupplierId(e.target.value)} disabled={!editable} className={`${cell} h-9`}>
-                            {options.suppliers.map((s) => <option key={s.id} value={s.id}>{s.companyName}</option>)}
-                        </select>
-                    </label>
+                    <UiField className="space-y-1 text-sm"><FieldLabel className="text-slate-600">Supplier</FieldLabel>
+                        <Choice value={supplierId} onValueChange={setSupplierId} disabled={!editable} options={options.suppliers.map((s) => ({ value: s.id, label: s.companyName }))} className="h-9" />
+                    </UiField>
                     <label className="space-y-1 text-sm"><span className="text-slate-600">Their invoice number</span><input value={supplierNumber} onChange={(e) => setSupplierNumber(e.target.value)} disabled={!editable} placeholder="e.g. 4471" className={`${cell} h-9`} /></label>
-                    <label className="space-y-1 text-sm"><span className="text-slate-600">Invoice date</span><input type="date" value={postDate} onChange={(e) => setPostDate(e.target.value)} disabled={!editable} className={`${cell} h-9`} /></label>
-                    <label className="space-y-1 text-sm"><span className="text-slate-600">Due</span><input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} disabled={!editable} className={`${cell} h-9`} /></label>
+                    <UiField className="space-y-1 text-sm"><FieldLabel className="block text-slate-600">Invoice date</FieldLabel><DatePick value={postDate} onValueChange={setPostDate} disabled={!editable} /></UiField>
+                    <UiField className="space-y-1 text-sm"><FieldLabel className="block text-slate-600">Due</FieldLabel><DatePick value={dueDate} onValueChange={setDueDate} disabled={!editable} /></UiField>
                     <label className="space-y-1 text-sm"><span className="text-slate-600">Other reference</span><input value={otherReference} onChange={(e) => setOtherReference(e.target.value)} disabled={!editable} className={`${cell} h-9`} /></label>
                     <label className="space-y-1 text-sm"><span className="text-slate-600">Tax rate</span><input value={taxRate} onChange={(e) => setTaxRate(Number(e.target.value) || 0)} inputMode="decimal" disabled={!editable} className={`${numCell} h-9`} /></label>
                     <label className="space-y-1 text-sm"><span className="text-slate-600">Freight</span><input value={freight} onChange={(e) => setFreight(Number(e.target.value) || 0)} inputMode="decimal" disabled={!editable} className={`${numCell} h-9`} /></label>
@@ -129,10 +133,15 @@ export function ReceiptEditor({ tenant, invoice, options, currency }: { tenant: 
                         const costRose = line.currentCost !== null && costExTax > line.currentCost;
                         return (
                             <li key={line.key} className="grid grid-cols-12 items-center gap-2 px-3 py-2">
-                                <select value={line.productId} onChange={(e) => pickProduct(i, e.target.value)} disabled={!editable} className={`${cell} col-span-12 md:col-span-3`}>
-                                    <option value="">Not a stocked product</option>
-                                    {options.products.map((p) => <option key={p.id} value={p.id}>{p.itemCode} · {p.description}</option>)}
-                                </select>
+                                <Choice
+                                    value={line.productId}
+                                    onValueChange={(id) => pickProduct(i, id)}
+                                    disabled={!editable}
+                                    allowEmpty="Not a stocked product"
+                                    options={options.products.map((p) => ({ value: p.id, label: `${p.itemCode} · ${p.description}` }))}
+                                    className="col-span-12 md:col-span-3"
+                                    aria-label={`Product, line ${i + 1}`}
+                                />
                                 <input value={line.description} onChange={(e) => set(i, { description: e.target.value })} placeholder="What arrived" disabled={!editable} className={`${cell} col-span-12 md:col-span-3`} />
                                 <input value={line.quantity} onChange={(e) => set(i, { quantity: Number(e.target.value) || 0 })} inputMode="decimal" disabled={!editable} className={`${numCell} col-span-3 md:col-span-1`} aria-label="Quantity" />
                                 <input value={line.unitCost} onChange={(e) => set(i, { unitCost: Number(e.target.value) || 0 })} inputMode="decimal" disabled={!editable} className={`${numCell} col-span-3 md:col-span-1`} aria-label="Unit cost" />
@@ -189,13 +198,31 @@ export function ReceiptEditor({ tenant, invoice, options, currency }: { tenant: 
                 {editable && <Button type="button" variant="outline" disabled={busy} onClick={() => save()}>{busy ? "Saving…" : "Save"}</Button>}
                 {editable && <Button type="button" className="bg-teal-700 hover:bg-teal-800" disabled={busy} onClick={process}>Put on the shelf</Button>}
                 {invoice.state === "PROCESSED" && (
-                    <Button type="button" variant="ghost" className="text-slate-500" disabled={busy}
-                        onClick={() => {
-                            const reason = window.prompt("Why is this being voided? The stock comes back off the shelf.");
-                            if (reason) start(async () => { const r = await voidInvoiceAction(tenant, invoice.id, reason); setStatus({ ok: r.ok, text: r.ok ? "Voided; the stock has come back off." : r.message ?? "Not voided" }); router.refresh(); });
-                        }}>Void</Button>
+                    <>
+                        <Button type="button" variant="ghost" className="text-slate-700 hover:text-red-700" disabled={busy} onClick={() => setVoiding(true)}>
+                            Void<span className="sr-only"> this receipt</span>
+                        </Button>
+                        <ReasonDialog
+                            open={voiding}
+                            onOpenChange={setVoiding}
+                            title={`Void the receipt from ${invoice.supplier?.companyName ?? "this supplier"}?`}
+                            consequence={<>The stock it put on the shelf comes back off, and {money(totals.total, currency)} comes off what you owe {invoice.supplier?.companyName ?? "the supplier"}. The receipt stays on record, marked void. This cannot be undone.</>}
+                            label="Reason for voiding"
+                            name="reason"
+                            hint="Kept in the audit log with your name."
+                            minLength={1}
+                            confirm="Void the receipt"
+                            agent={`Voids the receipt from ${invoice.supplier?.companyName ?? "the supplier"} for ${money(totals.total, currency)}`}
+                            onConfirm={async (form) => {
+                                const result = await voidInvoiceAction(tenant, invoice.id, String(form.get("reason")));
+                                if (!result.ok) return result.message ?? "Not voided";
+                                setStatus({ ok: true, text: "Voided; the stock has come back off." });
+                                router.refresh();
+                            }}
+                        />
+                    </>
                 )}
-                {status && <p className={`text-sm ${status.ok ? "text-teal-700" : "text-red-600"}`} role={status.ok ? "status" : "alert"}>{status.text}</p>}
+                <SaveStatus status={status} />
             </div>
         </div>
     );

@@ -27,7 +27,7 @@ export function AppointmentTypes({ tenant, types }: { tenant: string; types: Typ
                 {types.map((t) => <Row key={t.id} tenant={tenant} type={t} />)}
                 {adding && <Row tenant={tenant} type={null} onDone={() => setAdding(false)} />}
             </ul>
-            <p className="px-4 py-2 border-t text-[11px] text-slate-500">The hours are how long the diary blocks out, and what the public page books against. Untick to stop offering a service online.</p>
+            <p className="px-4 py-2 border-t text-xs text-slate-500">The hours are how long the diary blocks out, and what the public page books against. Untick to stop offering a service online.</p>
         </section>
     );
 }

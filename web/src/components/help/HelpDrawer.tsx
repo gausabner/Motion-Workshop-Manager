@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent, DrawerTitle } from "@ui-sdk/react/drawer";
 import { ExternalLink, X } from "lucide-react";
 import { topicsForPath, type Topic } from "@/lib/help";
 import { Article } from "@/components/help/Article";
@@ -30,112 +31,25 @@ export function HelpDrawer({ open, onClose }: { open: boolean; onClose: () => vo
     // never briefly showing help for a page the reader has already left.
     const [chosen, setChosen] = useState<{ path: string; topic: Topic } | null>(null);
 
-    const panel = useRef<HTMLDivElement>(null);
-
-    /**
-     * What `aria-modal` promises, kept.
-     *
-     * Declaring a dialog modal tells a screen reader that everything behind it
-     * is inert. If focus never moves in, a keyboard user presses Help and is
-     * still standing on the button behind the scrim, tabbing through a page
-     * they have been told is not there. So focus moves in on open, Tab cycles
-     * inside the panel, the page behind stops scrolling, and the button that
-     * opened it gets focus back on close.
-     *
-     * Focus lands on the panel itself rather than on the search field, which
-     * is the obvious choice and the wrong one: on a phone, focusing a text
-     * input raises the keyboard over the article somebody pressed Help in
-     * order to read. Landing on the panel satisfies the modal contract, starts
-     * the reader at the top of the answer, and leaves the search field one Tab
-     * away for anybody who wanted it.
-     */
-    useEffect(() => {
-        if (!open) return;
-        const scrollLocked = document.body.style.overflow;
-        document.body.style.overflow = "hidden";
-
-        const focusable = () =>
-            [...(panel.current?.querySelectorAll<HTMLElement>(
-                'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
-            ) ?? [])].filter((el) => el.offsetParent !== null);
-
-        panel.current?.focus();
-
-        /**
-         * Tab is driven here rather than deflected at the edges.
-         *
-         * The usual trap only intervenes on the first and last item and lets
-         * the browser handle the middle — which assumes every engine agrees
-         * about what is tabbable. WebKit does not: Safari skips links on Tab
-         * unless the user has turned that on, so on an iPhone the panel's
-         * links are not in the native order at all, the computed first and
-         * last never match, and focus walks straight out of a dialog that has
-         * told the screen reader the rest of the page is inert.
-         *
-         * Moving focus ourselves on every Tab makes the order the same on
-         * every engine, and iOS Safari is what every iPhone in these
-         * workshops runs.
-         */
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key === "Escape") { onClose(); return; }
-            if (e.key !== "Tab") return;
-            const items = focusable();
-            if (items.length === 0) return;
-            e.preventDefault();
-            const here = document.activeElement as HTMLElement | null;
-            const at = here ? items.indexOf(here) : -1;
-            const step = e.shiftKey ? -1 : 1;
-            // From the panel itself, Tab enters at the top and Shift+Tab at the end.
-            const next = at === -1
-                ? (e.shiftKey ? items.length - 1 : 0)
-                : (at + step + items.length) % items.length;
-            items[next].focus();
-        };
-
-        document.addEventListener("keydown", onKey);
-        return () => {
-            document.removeEventListener("keydown", onKey);
-            document.body.style.overflow = scrollLocked;
-            // Returning focus is the opener's job, not this component's:
-            // Safari does not focus a button when it is clicked, so reading
-            // document.activeElement here captures <body> on an iPhone and
-            // "restores" focus to nothing.
-        };
-    }, [open, onClose]);
-
-    if (!open) return null;
-
     const topic = (chosen?.path === pathname ? chosen.topic : null) ?? matches[0] ?? null;
     const others = matches.filter((m) => m.slug !== topic?.slug);
 
     return (
-        <div className="fixed inset-0 z-50 flex justify-end">
+        <Drawer open={open} onOpenChange={(next) => { if (!next) onClose(); }} side="right">
             {/* The work stays visible behind it: this is a panel beside the
                 task, not a place you have gone to instead. */}
-            <button
-                type="button"
-                aria-label="Close help"
-                onClick={onClose}
-                className="absolute inset-0 bg-slate-900/20 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"
-            />
-
-            <div
-                ref={panel}
-                role="dialog"
-                aria-modal="true"
-                aria-label="Help"
-                tabIndex={-1}
-                className="relative flex h-full w-full max-w-md flex-col focus:outline-none border-l border-slate-200 bg-white shadow-2xl shadow-slate-900/10 motion-safe:animate-in motion-safe:slide-in-from-right motion-safe:duration-200 motion-safe:ease-out">
+            <DrawerBackdrop className="fixed inset-0 bg-slate-900/20 transition-opacity duration-150 data-starting-style:opacity-0 data-ending-style:opacity-0" />
+            {/* Focus lands on the panel, not the search field: on a phone a
+                focused field raises the keyboard over the answer. */}
+            <DrawerContent
+                initialFocus="content"
+                className="flex h-dvh w-full max-w-md flex-col border-l border-slate-200 bg-white shadow-2xl shadow-slate-900/10 outline-none"
+            >
                 <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Help</span>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        aria-label="Close help"
-                        className="relative hit-area -mr-1 flex h-8 w-8 items-center justify-center text-slate-500 hover:text-slate-900"
-                    >
+                    <DrawerTitle className="text-[10px] font-semibold uppercase tracking-wider text-slate-600">Help</DrawerTitle>
+                    <DrawerClose aria-label="Close help" className="relative hit-area -mr-1 flex h-8 w-8 items-center justify-center text-slate-600 hover:text-slate-900">
                         <X aria-hidden strokeWidth={1.75} className="h-4 w-4" />
-                    </button>
+                    </DrawerClose>
                 </div>
 
                 <div className="border-b border-slate-200 px-4 py-3">
@@ -183,7 +97,7 @@ export function HelpDrawer({ open, onClose }: { open: boolean; onClose: () => vo
                         </div>
                     )}
                 </div>
-            </div>
-        </div>
+            </DrawerContent>
+        </Drawer>
     );
 }

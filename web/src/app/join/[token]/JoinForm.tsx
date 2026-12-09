@@ -1,11 +1,19 @@
 "use client";
 
+import type * as React from "react";
 import { useActionState } from "react";
 import { joinAction } from "@/lib/team/public-actions";
 import { initialActionState } from "@/lib/forms";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input as BaseInput } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { authButton, authField } from "@/components/public/auth-controls";
+import { cn } from "@/lib/utils";
+
+// The sign-in page's fields: every way in looks like one room.
+function Input({ className, ...props }: React.ComponentProps<typeof BaseInput>) {
+    return <BaseInput className={cn(authField, className)} {...props} />;
+}
 
 function Field({ label, name, error, children }: { label: string; name: string; error?: string[]; children: React.ReactNode }) {
     return (
@@ -36,7 +44,7 @@ export function JoinForm({ token, hasAccount }: { token: string; hasAccount: boo
                 <Input id="password" name="password" type="password" required minLength={8} autoComplete={hasAccount ? "current-password" : "new-password"} autoFocus={hasAccount} />
             </Field>
             {state.message && !state.ok && <p className="text-sm text-red-600" role="alert">{state.message}</p>}
-            <Button type="submit" className="w-full bg-teal-700 hover:bg-teal-800" disabled={pending}>
+            <Button type="submit" className={authButton} disabled={pending}>
                 {pending ? "Joining…" : "Join the workshop"}
             </Button>
         </form>

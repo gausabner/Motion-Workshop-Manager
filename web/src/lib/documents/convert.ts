@@ -1,4 +1,4 @@
-import type { DocumentType } from "@prisma/client";
+import type { DocumentType, JobStatus } from "@prisma/client";
 import type { TenantTx } from "@/lib/tenant-db";
 
 /**
@@ -47,4 +47,23 @@ export async function existingConversion(
         orderBy: { createdAt: "asc" },
     });
     return already?.id ?? null;
+}
+
+const JOB_LIKE = new Set<DocumentType>(["BOOKING", "JOB_CARD"]);
+
+/**
+ * What a new document takes of its source's job. A conversion is the same job
+ * moving on, so it keeps the number and where the job had got to. A copy is a
+ * new job: it takes a number of its own and starts at Booked in. Copies that
+ * kept the number are how two drafts came to share JC-1001.
+ */
+export function jobCarried(
+    source: { jobNumber: string | null; jobStatus: JobStatus | null },
+    toType: DocumentType,
+    link: boolean,
+): { jobNumber: string | null; allocate: boolean; jobStatus: JobStatus | null } {
+    const jobLike = JOB_LIKE.has(toType);
+    if (!link) return { jobNumber: null, allocate: jobLike, jobStatus: jobLike ? "BOOKED_IN" : null };
+    if (!jobLike) return { jobNumber: source.jobNumber, allocate: false, jobStatus: null };
+    return { jobNumber: source.jobNumber, allocate: !source.jobNumber, jobStatus: source.jobStatus ?? "BOOKED_IN" };
 }

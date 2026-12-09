@@ -65,8 +65,8 @@ test("the drawer keeps the keyboard inside it, and gives it back", async ({ page
     // would raise the keyboard over the article they pressed Help to read.
     await expect(drawer).toBeFocused();
 
-    // The page behind stopped scrolling.
-    await expect(page.locator("body")).toHaveCSS("overflow", "hidden");
+    // The page behind stopped scrolling. The drawer locks the root element, not body.
+    await expect(page.locator("html")).toHaveCSS("overflow", "hidden");
 
     // Tabbing stays inside the panel.
     for (let i = 0; i < 8; i++) await page.keyboard.press("Tab");

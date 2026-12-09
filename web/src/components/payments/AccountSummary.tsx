@@ -52,7 +52,7 @@ export function AccountSummary({ tenant, customerId, account, canTakePayment }: 
                 ))}
                 <div className="px-4 py-3">
                     <dt className="text-[10px] uppercase tracking-wider text-slate-500">Unapplied credit</dt>
-                    <dd className={`text-sm tabular-nums font-medium ${unapplied > 0 ? "text-amber-700" : "text-slate-500"}`}>{money(unapplied)}</dd>
+                    <dd className={`text-sm tabular-nums font-medium ${unapplied > 0 ? "text-teal-700" : "text-slate-500"}`}>{money(unapplied)}</dd>
                 </div>
                 <div className="px-4 py-3 bg-slate-50">
                     <dt className="text-[10px] uppercase tracking-wider text-slate-500">Net owing</dt>

@@ -20,7 +20,7 @@ export type AudienceMember = {
  * from the allocations, never read off a document — so "owes us something"
  * here means the same as it does on the account screen.
  */
-export async function findAudience(db: TenantDb, tenant: Tenant, filters: AudienceFilters, now: Date = new Date()): Promise<AudienceMember[]> {
+export async function findAudience(db: TenantDb | TenantTx, tenant: Tenant, filters: AudienceFilters, now: Date = new Date()): Promise<AudienceMember[]> {
     const today = businessToday(tenant.timezone, now);
     const where: Prisma.CustomerWhereInput = { archivedAt: null };
     const and: Prisma.CustomerWhereInput[] = [];
@@ -72,7 +72,7 @@ export async function findAudience(db: TenantDb, tenant: Tenant, filters: Audien
 }
 
 /** What each of these customers owes: open documents less what has been allocated to them. `asAt` limits it to what is 30 days overdue. */
-async function balances(db: TenantDb, customerIds: string[], asAt: Date | null): Promise<Map<string, number>> {
+async function balances(db: TenantDb | TenantTx, customerIds: string[], asAt: Date | null): Promise<Map<string, number>> {
     const rows = await db.document.findMany({
         where: {
             customerId: { in: customerIds }, state: "PROCESSED", type: { in: [...ACCOUNT_TYPES] },

@@ -1,4 +1,4 @@
-import { test, expect, signIn, makeCouncil } from "./workshop";
+import { test, expect, signIn, makeCouncil, choose } from "./workshop";
 import { violations } from "./axe";
 
 /**
@@ -37,7 +37,7 @@ test.describe("fleet route", () => {
         await expect(page.getByRole("cell", { name: "Petrus Amukoto" })).toBeVisible();
 
         const send = async (to: string) => {
-            await route.getByRole("combobox", { name: "Where it goes" }).selectOption({ label: to });
+            await choose(route.getByRole("combobox", { name: "Where it goes" }), to);
             await route.getByRole("button", { name: "Send it on" }).click();
         };
         await send("Check bay");

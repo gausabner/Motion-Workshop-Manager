@@ -2,6 +2,7 @@
 
 import { createContext, useActionState, useCallback, useContext, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Choice } from "@/components/ui/choice";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { acceptAction, assignAction, bookInAction, sendOnAction, signJobAction, startCheckAction, unassignAction } from "@/lib/fleet/actions";
@@ -9,6 +10,7 @@ import type { MoveState, RouteView } from "@/lib/fleet/queries";
 import { PURPOSE_LABEL, ROLE_LABEL } from "@/lib/fleet/route-rules";
 import { duration } from "@/lib/fleet/format";
 import { Outcome, Panel, field } from "@/components/settings/council/shared";
+import { momentIn } from "@/lib/format";
 
 /**
  * The job's route and its signatures, on the job card. The route reads top to
@@ -38,7 +40,7 @@ export function JobRoutePanel({ tenant, documentId, route: given, timezone }: { 
     if (shown.given !== given) setShown({ given, route: given });
     const route = shown.given === given ? shown.route : given;
     const show = useCallback((next: RouteView) => setShown((s) => ({ ...s, route: next })), []);
-    const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { timeZone: timezone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    const when = (iso: string) => momentIn(iso, timezone);
     const current = route.visits.find((v) => !v.leftAt) ?? null;
     const status = route.collected
         ? "Collected"
@@ -163,10 +165,14 @@ function AssignForm({ tenant, documentId, staff }: { tenant: string; documentId:
     useFollowLead(state);
     return (
         <form action={action} className="flex flex-wrap items-center gap-2">
-            <select name="membershipId" required defaultValue="" aria-label="Who works on it" className={`${field} min-w-0 max-w-full`}>
-                <option value="" disabled>Who works on it</option>
-                {staff.map((s) => <option key={s.id} value={s.id}>{s.name}{s.role ? ` — ${s.role}` : ""}</option>)}
-            </select>
+            <Choice
+                name="membershipId"
+                required
+                placeholder="Who works on it"
+                aria-label="Who works on it"
+                options={staff.map((s) => ({ value: s.id, label: s.role ? `${s.name} — ${s.role}` : s.name }))}
+                className={`w-auto min-w-0 max-w-full ${touch}`}
+            />
             <Button type="submit" size="sm" variant="outline" className={`h-8 ${touch}`} disabled={pending}>{pending ? "Assigning…" : "Assign"}</Button>
             <Outcome state={state} />
         </form>
@@ -177,9 +183,7 @@ function BookInForm({ tenant, documentId, places }: { tenant: string; documentId
     const [state, action, pending] = useRouteMove(bookInAction.bind(null, tenant, documentId));
     return (
         <form action={action} className="flex flex-wrap items-center gap-2">
-            <select name="workshopId" defaultValue={places[0].id} aria-label="Reception" className={field}>
-                {places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
+            <Choice name="workshopId" defaultValue={places[0].id} aria-label="Reception" options={places.map((p) => ({ value: p.id, label: p.name }))} className={`w-auto ${touch}`} />
             <Button type="submit" size="sm" className={`h-8 bg-teal-700 hover:bg-teal-800 ${touch}`} disabled={pending}>{pending ? "Booking in…" : "Book in"}</Button>
             <Outcome state={state} />
         </form>
@@ -200,14 +204,15 @@ function SendForm({ tenant, documentId, groups }: { tenant: string; documentId: 
     const [state, action, pending] = useRouteMove(sendOnAction.bind(null, tenant, documentId));
     return (
         <form action={action} className="flex flex-wrap items-center gap-2">
-            <select name="to" required defaultValue="" aria-label="Where it goes" className={`${field} min-w-0 ${touch}`}>
-                <option value="" disabled>Send it to</option>
-                {groups.map((group) => (
-                    <optgroup key={group.purpose} label={PURPOSE_LABEL[group.purpose]}>
-                        {group.places.map((p) => <option key={p.id} value={`${group.purpose}:${p.id}`}>{p.name}</option>)}
-                    </optgroup>
-                ))}
-            </select>
+            <Choice
+                name="to"
+                required
+                placeholder="Send it to"
+                aria-label="Where it goes"
+                options={[]}
+                groups={groups.map((group) => ({ label: PURPOSE_LABEL[group.purpose], options: group.places.map((p) => ({ value: `${group.purpose}:${p.id}`, label: p.name })) }))}
+                className={`w-auto min-w-0 ${touch}`}
+            />
             <input name="note" placeholder="Note for the next place (optional)" aria-label="Note" maxLength={200} className={`${field} w-64 min-w-0`} />
             <Button type="submit" size="sm" variant="outline" className={`h-8 ${touch}`} disabled={pending}>{pending ? "Sending…" : "Send it on"}</Button>
             <Outcome state={state} />
@@ -338,7 +343,10 @@ function CheckBox({ tenant, documentId, check }: { tenant: string; documentId: s
                         <Link href={`/${tenant}/dashboard/inspections/${i.id}`} className="text-teal-700 hover:underline">Open {i.number ?? `the ${what}`}</Link>
                     </p>
                     <input name="comment" placeholder="Note (optional)" aria-label={`Note on the ${what}`} maxLength={200} className={`${field} w-64 min-w-0`} />
-                    <Button type="submit" size="sm" variant="outline" className={`h-8 ${touch}`} disabled={signing}>
+                    <Button
+                        type="submit" size="sm" variant="outline" className={`h-8 ${touch}`} disabled={signing}
+                        data-agent-confirm={failed ? `Signs the quality check as failed, in your name, and sends the job back to ${check.returnTo?.name ?? "the workshop"}` : `Signs the ${what} in your name`}
+                    >
                         {signing ? "Signing…" : failed ? `Fail it and send it back to ${check.returnTo?.name ?? "the workshop"}` : check.purpose === "QUALITY_CHECK" ? "Pass it" : "Sign the assessment"}
                     </Button>
                     <Outcome state={state} />
@@ -371,7 +379,12 @@ function SignBox({ tenant, documentId, box, me, driver }: { tenant: string; docu
             {(box.stage === "ASSESSMENT" || box.stage === "QUALITY_CHECK") && (
                 <input name="comment" placeholder={box.stage === "ASSESSMENT" ? "What it needs" : "What failed, if it did"} aria-label={box.stage === "ASSESSMENT" ? "Assessment findings" : "Quality check findings"} maxLength={300} className={`${field} w-64 min-w-0 ${touch}`} />
             )}
-            <Button type="submit" size="sm" variant="outline" className={`h-8 ${touch}`} disabled={signing}>{signing ? "Signing…" : label}</Button>
+            <Button
+                type="submit" size="sm" variant="outline" className={`h-8 ${touch}`} disabled={signing}
+                data-agent-confirm={box.role === "DRIVER" ? "Records the driver's signature for this job" : `Signs this job in your name, ${me.name}, as ${ROLE_LABEL[box.role].toLowerCase()}`}
+            >
+                {signing ? "Signing…" : label}
+            </Button>
             {/* Whose signature this records, so nobody signs for the wrong box by mistake. */}
             {box.role !== "DRIVER" && <span className="text-xs text-slate-600">{me.name}{me.payNumber ? ` · ${me.payNumber}` : ""}</span>}
             <Outcome state={state} />

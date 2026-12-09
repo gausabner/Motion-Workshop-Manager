@@ -1,8 +1,10 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Choice } from "@/components/ui/choice";
+import { Field as UiField, FieldLabel } from "@ui-sdk/react/field";
 import { saveCheckBayTemplates } from "@/lib/fleet/actions";
-import { Outcome, Panel, field, useAction } from "@/components/settings/council/shared";
+import { Outcome, Panel, useAction } from "@/components/settings/council/shared";
 
 /**
  * The inspection templates the check bay works through. With one chosen, the
@@ -13,13 +15,10 @@ import { Outcome, Panel, field, useAction } from "@/components/settings/council/
 export function CheckBayTemplates({ tenant, templates, assessmentTemplateId, qualityTemplateId }: { tenant: string; templates: { id: string; name: string }[]; assessmentTemplateId: string | null; qualityTemplateId: string | null }) {
     const [state, action, saving] = useAction(saveCheckBayTemplates.bind(null, tenant));
     const select = (name: string, label: string, value: string | null) => (
-        <label className="flex flex-col gap-1 text-xs font-medium text-slate-700">
-            {label}
-            <select name={name} defaultValue={value ?? ""} className={`${field} w-72 max-w-full font-normal`}>
-                <option value="">None: the check bay signs with a note</option>
-                {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </select>
-        </label>
+        <UiField className="flex flex-col gap-1 text-xs font-medium text-slate-700">
+            <FieldLabel>{label}</FieldLabel>
+            <Choice name={name} defaultValue={value} allowEmpty="None: the check bay signs with a note" options={templates.map((t) => ({ value: t.id, label: t.name }))} className="w-72 max-w-full font-normal" />
+        </UiField>
     );
     return (
         <Panel title="The check bay's inspections" footer="Templates are made under Settings › Inspection templates. A failed item on the quality check sends the vehicle back to the workshop that did the work.">

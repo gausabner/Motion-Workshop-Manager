@@ -79,7 +79,8 @@ export async function saveTaxSettings(slug: string, _prev: ActionState, formData
 }
 
 /** The letterhead logo, stored through the same layer as every other file. */
-export async function uploadLogo(slug: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+/** Returns the new logo's id with the message, so the form can show it without a reload. */
+export async function uploadLogo(slug: string, _prev: ActionState, formData: FormData): Promise<ActionState & { attachmentId?: string }> {
     const ctx = await requireTenant(slug);
     assertCan(ctx.membership, "settings:manage");
 
@@ -95,7 +96,7 @@ export async function uploadLogo(slug: string, _prev: ActionState, formData: For
     if (settings.logoAttachmentId) await removeAttachment(ctx, settings.logoAttachmentId);
 
     revalidatePath(`/${slug}/dashboard/settings/company`);
-    return { ok: true, message: "Logo updated" };
+    return { ok: true, message: "Logo updated", attachmentId: result.attachmentId };
 }
 
 export async function removeLogo(slug: string): Promise<void> {

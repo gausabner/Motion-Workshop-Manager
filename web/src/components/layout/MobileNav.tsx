@@ -41,6 +41,11 @@ export function MobileNav({
     reports,
     cost,
     manages,
+    messages,
+    settings,
+    receipts,
+    parts,
+    write,
     features,
 }: {
     base: string;
@@ -48,6 +53,11 @@ export function MobileNav({
     reports: boolean;
     cost: boolean;
     manages: boolean;
+    messages: boolean;
+    settings: boolean;
+    receipts: boolean;
+    parts: boolean;
+    write: boolean;
     features: Feature[];
 }) {
     const pathname = usePathname();
@@ -124,7 +134,7 @@ export function MobileNav({
                     onClick={(e) => { if ((e.target as HTMLElement).closest("a")) setOpen(false); }}
                     className="flex-1 overflow-y-auto overscroll-contain py-1 pb-[env(safe-area-inset-bottom,0px)]"
                 >
-                    <SidebarNav base={base} reports={reports} cost={cost} manages={manages} features={features} />
+                    <SidebarNav base={base} reports={reports} cost={cost} manages={manages} messages={messages} settings={settings} receipts={receipts} parts={parts} write={write} features={features} />
                 </div>
             </DrawerContent>
         </Drawer>

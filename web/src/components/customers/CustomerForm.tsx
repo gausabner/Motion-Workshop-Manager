@@ -4,7 +4,7 @@ import { useActionState, useRef, useState } from "react";
 import Link from "next/link";
 import { Save, ArrowDownToLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Field, TextField, SelectField, CheckField, Section } from "@/components/forms/fields";
+import { Field, TextField, NumberField, SelectField, CheckField, Section } from "@/components/forms/fields";
 import { Textarea } from "@/components/ui/textarea";
 import { saveCustomer } from "@/lib/customers/actions";
 import { initialActionState } from "@/lib/forms";
@@ -122,12 +122,12 @@ export function CustomerForm({ tenant, customer, sources }: Props) {
             <Section title="Pricing & terms">
                 <SelectField label="Price level" name="priceType" defaultValue={c?.priceType ?? "RETAIL"} errors={errors}
                     options={[{ value: "RETAIL", label: "Retail" }, { value: "PRICE2", label: "Price 2" }, { value: "PRICE3", label: "Price 3" }, { value: "PRICE4", label: "Price 4" }]} />
-                <TextField label="Hourly rate override (N$)" name="hourlyRate" type="number" step="0.01" min="0" defaultValue={c?.hourlyRate} errors={errors} hint="Blank = workshop default" />
+                <NumberField label="Hourly rate override (N$)" name="hourlyRate" money min={0} defaultValue={c?.hourlyRate} errors={errors} hint="Blank = workshop default" />
                 <TextField label="Discount %" name="discountPercent" type="number" step="0.01" min="0" max="100" defaultValue={c?.discountPercent ?? 0} errors={errors} />
                 <TextField label="Markup %" name="markupPercent" type="number" step="0.01" min="0" defaultValue={c?.markupPercent ?? 0} errors={errors} />
                 <SelectField label="Payment terms" name="paymentTermsDays" defaultValue={c?.paymentTermsDays != null ? String(c.paymentTermsDays) : ""} errors={errors} allowEmpty="Workshop default"
                     options={[{ value: "0", label: "Cash on delivery" }, { value: "7", label: "7 days" }, { value: "14", label: "14 days" }, { value: "30", label: "30 days" }, { value: "60", label: "60 days" }]} />
-                <TextField label="Credit limit (N$)" name="creditLimit" type="number" step="0.01" min="0" defaultValue={c?.creditLimit} errors={errors} />
+                <NumberField label="Credit limit (N$)" name="creditLimit" money min={0} defaultValue={c?.creditLimit} errors={errors} />
             </Section>
 
             <Section title="Notes">

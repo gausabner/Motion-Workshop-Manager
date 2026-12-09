@@ -2,9 +2,14 @@
 
 import { toInternational } from "@/lib/messaging/phone";
 
+/** "N$" or "R": what a price is written with, never the three-letter code. */
+export function currencySymbol(currency = "NAD"): string {
+    return currency === "ZAR" ? "R" : currency === "NAD" ? "N$" : currency;
+}
+
 export function money(value: number | string | null | undefined, currency = "NAD"): string {
     const n = typeof value === "string" ? Number(value) : value ?? 0;
-    const symbol = currency === "ZAR" ? "R" : "N$";
+    const symbol = currencySymbol(currency);
     // The sign goes in front of the symbol: "N$ -1,000.00" is not how anyone writes money.
     const sign = n < 0 ? "-" : "";
     return `${sign}${symbol} ${Math.abs(n).toLocaleString("en-NA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -26,6 +31,17 @@ export function dateShortIn(d: Date | string | null | undefined, timeZone: strin
     if (!d) return "";
     const date = typeof d === "string" ? new Date(d) : d;
     return date.toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", timeZone });
+}
+
+/**
+ * Something that happened at a time, on the workshop's clock: "04 Dec, 14:30".
+ * A date on its own is `dateShort`, day first and numeric, the way the date
+ * fields take it; this is the one shape for every "sent", "opened" and "at".
+ */
+export function momentIn(d: Date | string | null | undefined, timeZone: string): string {
+    if (!d) return "";
+    const date = typeof d === "string" ? new Date(d) : d;
+    return date.toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone });
 }
 
 /** yyyy-mm-dd for <input type="date"> defaults. */

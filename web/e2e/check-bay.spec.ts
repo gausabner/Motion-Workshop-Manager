@@ -1,4 +1,4 @@
-import { test, expect, signIn, makeCouncil, makeCheckBay } from "./workshop";
+import { test, expect, signIn, makeCouncil, makeCheckBay, choose } from "./workshop";
 
 /**
  * The check bay's two inspections, through the screens: the assessment is
@@ -25,7 +25,7 @@ test.describe("check bay", () => {
         const signatures = page.locator("section").filter({ has: page.getByRole("heading", { name: "Job card signatures" }) });
         const status = (text: RegExp) => expect(route).toContainText(text);
         const send = async (to: string) => {
-            await route.getByRole("combobox", { name: "Where it goes" }).selectOption({ label: to });
+            await choose(route.getByRole("combobox", { name: "Where it goes" }), to);
             await route.getByRole("button", { name: "Send it on" }).click();
         };
         const accept = async (at: string) => {

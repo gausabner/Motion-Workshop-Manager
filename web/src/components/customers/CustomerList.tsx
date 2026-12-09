@@ -9,6 +9,7 @@ import { DownloadIcon } from "@/components/exports/DownloadPair";
 import { fullName, whatsappLink } from "@/lib/format";
 import { Pager } from "@/components/ui/pager";
 import { ListHeader } from "@/components/layout/ListHeader";
+import { Tip } from "@/components/ui/tip";
 
 type Data = Awaited<ReturnType<typeof listCustomers>>;
 
@@ -17,7 +18,8 @@ const teal = `${iconBtn} relative hit-area border-[var(--motion-field-edge)] tex
 const disabled = `${iconBtn} border-slate-200 text-slate-300 bg-slate-50 cursor-not-allowed`;
 
 
-export function CustomerList({ tenant, data, q, archived }: { tenant: string; data: Data; q: string; archived: boolean }) {
+/** `canExport`: the download route serves only roles that may view reports, so the icon shows only to them. */
+export function CustomerList({ tenant, data, q, archived, canExport }: { tenant: string; data: Data; q: string; archived: boolean; canExport: boolean }) {
     const base = `/${tenant}/dashboard/customers`;
     const listHref = (p: number, customer?: string) => {
         const params = new URLSearchParams();
@@ -37,7 +39,7 @@ export function CustomerList({ tenant, data, q, archived }: { tenant: string; da
                     wraps to two rows below `sm` and keeps its fixed height above. */}
                 <ListHeader icon={Users} title="Customers" count={data.total} noun={data.total === 1 ? "customer" : "customers"}>
                     <CustomerListControls q={q} archived={archived} />
-                    <DownloadIcon tenant={tenant} report="customers" params={{ archived: archived ? "1" : undefined }} title="Download every customer as a spreadsheet" />
+                    {canExport && <DownloadIcon tenant={tenant} report="customers" params={{ archived: archived ? "1" : undefined }} title="Download every customer as a spreadsheet" />}
                     <Button asChild size="sm" className="h-8">
                         <Link href={`${base}/new`}><Plus className="h-4 w-4" aria-hidden="true" />New customer</Link>
                     </Button>
@@ -80,11 +82,11 @@ export function CustomerList({ tenant, data, q, archived }: { tenant: string; da
                                                     Edit is reachable by tapping the name; booking and invoice are
                                                     counter work, not something done at a car. */}
                                                 <span className="hidden gap-1 sm:flex">
-                                                    <Link href={`${base}/${c.id}`} className={teal} title="Edit" aria-label={`Edit ${c.firstName} ${c.lastName}`}><Pencil className="w-4 h-4" aria-hidden="true" /></Link>
-                                                    <Link href={`${base}/${c.id}#vehicles`} className={teal} title="Vehicles" aria-label={`Vehicles of ${c.firstName} ${c.lastName}`}><Car className="w-4 h-4" aria-hidden="true" /></Link>
+                                                    <Tip text="Edit"><Link href={`${base}/${c.id}`} className={teal} aria-label={`Edit ${c.firstName} ${c.lastName}`}><Pencil className="w-4 h-4" aria-hidden="true" /></Link></Tip>
+                                                    <Tip text="Vehicles"><Link href={`${base}/${c.id}#vehicles`} className={teal} aria-label={`Vehicles of ${c.firstName} ${c.lastName}`}><Car className="w-4 h-4" aria-hidden="true" /></Link></Tip>
                                                 </span>
-                                                {wa ? <a href={wa} target="_blank" rel="noreferrer" className={teal} title="WhatsApp" aria-label={`WhatsApp ${c.firstName} ${c.lastName} (opens in a new tab)`}><MessageCircle className="w-4 h-4" aria-hidden="true" /></a> : <span aria-hidden="true" className={disabled} title="No mobile number"><MessageCircle className="w-4 h-4" /></span>}
-                                                {c.email ? <a href={`mailto:${c.email}`} className={teal} title="Email" aria-label={`Email ${c.firstName} ${c.lastName}`}><Mail className="w-4 h-4" aria-hidden="true" /></a> : <span aria-hidden="true" className={disabled} title="No email address"><Mail className="w-4 h-4" /></span>}
+                                                {wa ? <Tip text="WhatsApp"><a href={wa} target="_blank" rel="noreferrer" className={teal} aria-label={`WhatsApp ${c.firstName} ${c.lastName} (opens in a new tab)`}><MessageCircle className="w-4 h-4" aria-hidden="true" /></a></Tip> : <span aria-hidden="true" className={disabled} title="No mobile number"><MessageCircle className="w-4 h-4" /></span>}
+                                                {c.email ? <Tip text="Email"><a href={`mailto:${c.email}`} className={teal} aria-label={`Email ${c.firstName} ${c.lastName}`}><Mail className="w-4 h-4" aria-hidden="true" /></a></Tip> : <span aria-hidden="true" className={disabled} title="No email address"><Mail className="w-4 h-4" /></span>}
                                             </div>
                                         </TableCell>
                                     </TableRow>

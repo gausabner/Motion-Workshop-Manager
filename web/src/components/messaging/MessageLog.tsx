@@ -4,12 +4,12 @@ import type { MessageChannel } from "@prisma/client";
 import { RevokeLinkButton } from "@/components/messaging/RevokeLinkButton";
 import type { MessageRow } from "@/lib/messaging/queries";
 import { DOCUMENT_TYPE_LABELS } from "@/lib/documents/types";
+import { momentIn } from "@/lib/format";
 
 const CHANNEL_ICON: Record<MessageChannel, typeof MessageCircle> = { WHATSAPP: MessageCircle, EMAIL: Mail, SMS: MessageSquare };
 const CHANNEL_LABEL: Record<MessageChannel, string> = { WHATSAPP: "WhatsApp", EMAIL: "Email", SMS: "SMS" };
 
-const when = (d: Date, timeZone: string) =>
-    d.toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone });
+const when = (d: Date, timeZone: string) => momentIn(d, timeZone);
 
 /**
  * Everything said to a customer, with the one delivery fact we can actually
@@ -76,7 +76,7 @@ export function MessageLog({ tenant, timezone = "Africa/Windhoek", rows, showSub
                                 </div>
 
                                 <details className="mt-1 pl-6">
-                                    <summary className="cursor-pointer text-[11px] text-slate-500 hover:text-slate-600">What was sent</summary>
+                                    <summary className="cursor-pointer text-xs text-slate-500 hover:text-slate-600">What was sent</summary>
                                     {row.subject && <p className="mt-1 text-xs font-medium text-slate-600">{row.subject}</p>}
                                     <p className="mt-1 whitespace-pre-wrap text-xs text-slate-600">{row.body}</p>
                                 </details>

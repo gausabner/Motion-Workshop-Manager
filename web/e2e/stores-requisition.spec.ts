@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { test, expect, signInAs, makeCouncil, addPerson, inWorkshop } from "./workshop";
+import { test, expect, signInAs, makeCouncil, addPerson, inWorkshop, choose } from "./workshop";
 import { violations } from "./axe";
 
 /**
@@ -42,7 +42,7 @@ test.describe("stores requisition", () => {
         await page.getByRole("button", { name: "Request parts" }).click();
         await page.waitForURL("**/requisitions/**");
         const requisition = page.url();
-        await page.getByLabel("Workshop asking").selectOption({ label: "Heavy duty vehicles" });
+        await choose(page.getByRole("combobox", { name: "Workshop asking" }), "Heavy duty vehicles");
         await page.getByLabel("Item code, line 1").fill("BP-HD-01");
         await page.getByLabel("Quantity, line 1").click();
         await expect(page.getByLabel("Description, line 1")).toHaveValue("Brake pads, heavy duty, axle set");
@@ -82,7 +82,7 @@ test.describe("stores requisition", () => {
         await page.getByRole("link", { name: /^REQ-/ }).click();
         await expect(page.getByLabel(/Issue now: Brake pads/)).toHaveValue("2");
         // The parts go to whoever asked unless stores says otherwise.
-        await expect(page.getByLabel("Received by")).toHaveValue(mechanic.membershipId);
+        await expect(page.getByRole("combobox", { name: "Received by" })).toHaveText(/Tobias Kandjii · PN-15561/);
         expect(await violations(page, { settle: false })).toEqual([]);
         await page.getByRole("button", { name: "Issue", exact: true }).click();
         // Nothing leaves the shelf until stores has read back what goes to whom.

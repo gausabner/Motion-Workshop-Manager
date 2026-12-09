@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { appointAction, replaceAuthorityAction, revokeAction, saveRequisitionRules } from "@/lib/requisitions/settings-actions";
 import { AppointedChip, Outcome, Panel, PersonSelect, field, useAction, type Appointment, type Person } from "@/components/settings/council/shared";
+import { currencySymbol } from "@/lib/format";
 
 type Rules = { overLimitAt: number | null; reapprovalTolerancePercent: number; quoteBands: { from: number; quotes: number }[] };
 
@@ -16,7 +17,7 @@ export function RequisitionRules({ tenant, rules, approvers, people, currency }:
     const [state, action, saving] = useAction(saveRequisitionRules.bind(null, tenant));
     const [appointState, appoint, appointing] = useAction(appointAction.bind(null, tenant));
     const bands = [...rules.quoteBands, ...Array.from({ length: Math.max(0, BANDS - rules.quoteBands.length) }, () => null)].slice(0, BANDS);
-    const money = currency === "NAD" ? "N$" : currency === "ZAR" ? "R" : currency;
+    const money = currencySymbol(currency);
     return (
         <div className="space-y-6">
             <Panel title="Approval" footer="Every requisition is approved by the workshop's foreman and then the divisional head. At or above the limit, one of the approvers below signs as well.">
@@ -33,7 +34,7 @@ export function RequisitionRules({ tenant, rules, approvers, people, currency }:
                     </div>
                     <fieldset className="space-y-2">
                         <legend className="text-xs font-medium text-slate-700">Quotations a purchase needs</legend>
-                        <p className="text-[11px] text-slate-500">From each amount upwards, excluding VAT, at the chosen quotation&rsquo;s value. Leave a row blank to drop it.</p>
+                        <p className="text-xs text-slate-500">From each amount upwards, excluding VAT, at the chosen quotation&rsquo;s value. Leave a row blank to drop it.</p>
                         <table className="text-sm">
                             <thead>
                                 <tr className="text-left text-[10px] font-semibold uppercase tracking-wider text-slate-500">

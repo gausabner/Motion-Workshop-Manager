@@ -275,6 +275,7 @@ export default async function WorkshopAccountPage({ params }: { params: Promise<
                                                     action={resendCreditNoteAction}
                                                     tenantId={w.id}
                                                     label={p.invoice.creditNote.emailedAt ? "Send credit note again" : "Send credit note"}
+                                                    about={p.invoice.creditNote.number}
                                                     question={`Email credit note ${p.invoice.creditNote.number} to ${owner?.email ?? "the owner"}?`}
                                                     confirmLabel="Send it"
                                                     fields={{ creditNoteId: p.invoice.creditNote.id }}
@@ -285,6 +286,7 @@ export default async function WorkshopAccountPage({ params }: { params: Promise<
                                                     action={resendInvoiceAction}
                                                     tenantId={w.id}
                                                     label={p.invoice.emailedAt ? "Send again" : "Send"}
+                                                    about={`tax invoice ${p.invoice.number}`}
                                                     question={`Email tax invoice ${p.invoice.number} to ${owner?.email ?? "the owner"}?`}
                                                     confirmLabel="Send it"
                                                     fields={{ invoiceId: p.invoice.id }}
@@ -296,6 +298,7 @@ export default async function WorkshopAccountPage({ params }: { params: Promise<
                                                     tenantId={w.id}
                                                     tone="primary"
                                                     label="Issue tax invoice"
+                                                    about={`for the payment of ${billingDay(p.confirmedAt)}`}
                                                     question={`Issue a tax invoice for this ${money(Number(p.amountInclVat))} payment and email it to the owner? It cannot be withdrawn.`}
                                                     confirmLabel="Issue and send"
                                                     fields={{ paymentId: p.id }}

@@ -33,7 +33,9 @@ export async function startInspectionWith(slug: string, documentId: string, form
     await startInspection(slug, documentId, typeof templateId === "string" && templateId ? templateId : undefined);
 }
 
-export async function startInspection(slug: string, documentId: string, templateId?: string): Promise<void> {
+// Not exported: everything exported from a "use server" file is a public endpoint, and only
+// startInspectionWith above should start an inspection.
+async function startInspection(slug: string, documentId: string, templateId?: string): Promise<void> {
     const ctx = await requireFeature(slug, "inspections");
     assertCan(ctx.membership, "documents:write");
     await ensureDefaultInspectionTemplate(ctx.db, ctx.tenant.id);

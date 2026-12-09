@@ -27,7 +27,7 @@ export function TenderProof({ tenant, tenderId, proof, onChange, disabled }: {
     const [error, setError] = useState<string>();
 
     if (!tenderId) {
-        return <p className="text-[11px] text-slate-500">Save the receipt, then attach the proof of payment here.</p>;
+        return <p className="text-xs text-slate-500">Save the receipt, then attach the proof of payment here.</p>;
     }
 
     function choose(file: File) {

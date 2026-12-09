@@ -9,6 +9,7 @@ import { minuteLabel, parseMinute } from "@/lib/diary/time";
 import { dayHeading } from "@/components/diary/shared";
 import { PublicBookingForm } from "@/components/booking/PublicBookingForm";
 import { StepProgress } from "@/components/auth/StepProgress";
+import { AuthHeading } from "@/components/public/AuthShell";
 
 /**
  * Online booking (R4). Four short steps — service, day, time, details — each
@@ -54,28 +55,37 @@ export default async function BookPage({ params, searchParams }: { params: Promi
     const db = forTenant(tenant.id);
     const base = `/${slug}/book`;
 
+    // The same room as the sign-in page, in the workshop's name rather than MOTION's: it is their page, for their customers.
     const shell = (children: React.ReactNode, step?: BookStep, back?: string) => (
-        <main className="min-h-svh bg-slate-100 px-4 py-8">
-            <div className="mx-auto max-w-lg space-y-5">
-                <header className="text-center">
-                    <p className="text-xs uppercase tracking-wider text-slate-500">Book a service</p>
-                    <h1 className="text-2xl font-bold text-slate-800">{tenant.name}</h1>
-                    {tenant.city && <p className="text-sm text-slate-500">{tenant.city}</p>}
+        <div className="min-h-svh bg-white">
+            <div className="mx-auto grid min-h-svh w-full max-w-lg grid-rows-[auto_1fr_auto] px-6 pt-6 sm:px-10">
+                <header className="flex min-h-11 items-center justify-between gap-4">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-600">Book a service</p>
+                    {back && (
+                        <Link href={back} className="group inline-flex min-h-11 items-center gap-1.5 text-[14px] font-medium text-slate-900 hover:text-teal-700">
+                            <ArrowLeft className="h-4 w-4" aria-hidden />
+                            Back
+                        </Link>
+                    )}
                 </header>
-                {back && <Link href={back} className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-teal-700"><ArrowLeft className="w-4 h-4" />Back</Link>}
-                <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+                <main className="flex flex-col gap-6 py-10">
+                    <AuthHeading title={tenant.name} sub={tenant.city ?? undefined} />
                     {/* Omitted on the screens that are not part of the journey —
                         a closed workshop or a service with nothing bookable is
                         a dead end, and a progress bar on a dead end is a lie. */}
-                    {step && (
-                        <div className="mb-5">
-                            <StepProgress steps={BOOK_STEPS} current={step} />
-                        </div>
-                    )}
+                    {step && <StepProgress steps={BOOK_STEPS} current={step} />}
                     {children}
-                </section>
+                </main>
+                <footer className="flex flex-wrap items-center justify-between gap-x-6 border-t border-slate-200 py-3 text-[13px] text-slate-600">
+                    <span>{tenant.name}</span>
+                    {tenant.phone && (
+                        <a href={`tel:${tenant.phone}`} className="inline-flex min-h-11 items-center tabular-nums hover:text-slate-900">
+                            {tenant.phone}
+                        </a>
+                    )}
+                </footer>
             </div>
-        </main>
+        </div>
     );
 
     if (!online.enabled) {
@@ -93,13 +103,13 @@ export default async function BookPage({ params, searchParams }: { params: Promi
     if (!type) {
         return shell(
             <div className="space-y-3">
-                <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-800"><Wrench className="w-5 h-5 text-teal-700" />What does the car need?</h2>
+                <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900"><Wrench className="w-5 h-5 text-teal-700" />What does the car need?</h2>
                 <ul className="space-y-2">
                     {types.map((t) => (
                         <li key={t.id}>
-                            <Link href={`${base}?type=${t.id}`} className="flex items-center justify-between rounded-md border border-slate-200 px-4 py-3 hover:border-teal-500 hover:bg-teal-50">
+                            <Link href={`${base}?type=${t.id}`} className="flex items-center justify-between rounded-xl border border-slate-300 px-4 py-3 transition-colors duration-150 hover:border-teal-700">
                                 <span className="font-medium text-slate-800">{t.description}</span>
-                                <span className="text-sm text-slate-500">about {hoursLabel(Math.round(t.estimatedHours.toNumber() * 60))}</span>
+                                <span className="text-sm text-slate-600">about {hoursLabel(Math.round(t.estimatedHours.toNumber() * 60))}</span>
                             </Link>
                         </li>
                     ))}
@@ -119,20 +129,20 @@ export default async function BookPage({ params, searchParams }: { params: Promi
         const open = days.filter((d) => d.open);
         return shell(
             <div className="space-y-3">
-                <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-800"><CalendarDays className="w-5 h-5 text-teal-700" />{type.description} — which day?</h2>
+                <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900"><CalendarDays className="w-5 h-5 text-teal-700" />{type.description} — which day?</h2>
                 <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {open.map((d) =>
                         d.slots.length ? (
                             <li key={d.day}>
-                                <Link href={`${base}?type=${type.id}&day=${d.day}`} className="block rounded-md border border-slate-200 px-3 py-2.5 text-center hover:border-teal-500 hover:bg-teal-50">
+                                <Link href={`${base}?type=${type.id}&day=${d.day}`} className="block rounded-xl border border-slate-300 px-3 py-2.5 text-center transition-colors duration-150 hover:border-teal-700">
                                     <span className="block text-sm font-semibold text-slate-800">{dayHeading(d.day, "short")}</span>
                                     <span className="block text-xs text-teal-700">{d.slots.length} time{d.slots.length === 1 ? "" : "s"}</span>
                                 </Link>
                             </li>
                         ) : (
-                            <li key={d.day} className="rounded-md border border-slate-100 bg-slate-50 px-3 py-2.5 text-center">
-                                <span className="block text-sm text-slate-500">{dayHeading(d.day, "short")}</span>
-                                <span className="block text-xs text-slate-500">{d.full ? "Full" : "No time left"}</span>
+                            <li key={d.day} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-center">
+                                <span className="block text-sm text-slate-600">{dayHeading(d.day, "short")}</span>
+                                <span className="block text-xs text-slate-600">{d.full ? "Full" : "No time left"}</span>
                             </li>
                         ),
                     )}
@@ -149,17 +159,17 @@ export default async function BookPage({ params, searchParams }: { params: Promi
     if (minute === null || !day.slots.includes(minute)) {
         return shell(
             <div className="space-y-3">
-                <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-800"><Clock className="w-5 h-5 text-teal-700" />{dayHeading(day.day)} — what time?</h2>
+                <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900"><Clock className="w-5 h-5 text-teal-700" />{dayHeading(day.day)} — what time?</h2>
                 <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                     {day.slots.map((s) => (
                         <li key={s}>
-                            <Link href={`${base}?type=${type.id}&day=${day.day}&time=${minuteLabel(s)}`} className="block rounded-md border border-slate-200 py-2.5 text-center font-medium tabular-nums text-slate-800 hover:border-teal-500 hover:bg-teal-50">
+                            <Link href={`${base}?type=${type.id}&day=${day.day}&time=${minuteLabel(s)}`} className="block rounded-xl border border-slate-300 py-2.5 text-center font-medium tabular-nums text-slate-800 transition-colors duration-150 hover:border-teal-700">
                                 {minuteLabel(s)}
                             </Link>
                         </li>
                     ))}
                 </ul>
-                <p className="text-xs text-slate-500">Bring the car in at this time. The job takes about {hoursLabel(minutes)}.</p>
+                <p className="text-[13px] text-slate-600">Bring the car in at this time. The job takes about {hoursLabel(minutes)}.</p>
             </div>,
             "time",
             `${base}?type=${type.id}`,
@@ -169,7 +179,7 @@ export default async function BookPage({ params, searchParams }: { params: Promi
     // Step 4 — who you are.
     return shell(
         <div className="space-y-4">
-            <div className="rounded-md bg-teal-50 px-4 py-3 text-sm text-teal-900">
+            <div className="border-l-2 border-teal-700 bg-white py-1 pl-4 text-sm text-slate-900">
                 <p className="font-semibold">{type.description}</p>
                 <p>{dayHeading(day.day)} at {minuteLabel(minute)}</p>
             </div>

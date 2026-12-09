@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Choice } from "@/components/ui/choice";
 import { move, parseReadings, type TemplateDraft } from "@/lib/inspections/template-rules";
 import { saveTemplateAction } from "@/lib/inspections/template-actions";
 import { useConfirm } from "@/components/ui/confirm";
@@ -138,14 +139,15 @@ export function TemplateBuilder({ tenant, id, initial, products, currencySymbol 
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2">
                                     <input value={it.readings} onChange={(e) => setItem(gi, ii, { readings: e.target.value })} placeholder="Readings, e.g. Left mm, Right mm" aria-label="Readings, up to four, separated by commas" className={`${field} min-w-44 flex-1 text-xs`} />
-                                    <select value={it.productId} onChange={(e) => pickProduct(gi, ii, e.target.value)} aria-label="Becomes on the job card" className={`${field} min-w-44 flex-1 text-xs`}>
-                                        <option value="">Labour line, priced by the estimate</option>
-                                        {byType.map(([type, list]) => (
-                                            <optgroup key={type} label={TYPE_LABELS[type] ?? type}>
-                                                {list.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-                                            </optgroup>
-                                        ))}
-                                    </select>
+                                    <Choice
+                                        value={it.productId}
+                                        onValueChange={(id) => pickProduct(gi, ii, id)}
+                                        aria-label="Becomes on the job card"
+                                        allowEmpty="Labour line, priced by the estimate"
+                                        options={[]}
+                                        groups={byType.map(([type, list]) => ({ label: TYPE_LABELS[type] ?? type, options: list.map((p) => ({ value: p.id, label: p.label })) }))}
+                                        className="w-auto min-w-44 flex-1 text-xs"
+                                    />
                                     <label className="flex items-center gap-1 text-xs text-slate-500">
                                         Usual price {currencySymbol}
                                         <input value={it.estimate} onChange={(e) => setItem(gi, ii, { estimate: e.target.value })} inputMode="decimal" placeholder="—" className={`${field} w-24 text-right tabular-nums`} />

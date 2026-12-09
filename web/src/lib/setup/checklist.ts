@@ -27,12 +27,13 @@ export type SetupFacts = {
 
 export type SetupStep = { key: string; title: string; why: string; href: string; done: boolean; optional?: boolean };
 
-export function setupSteps(f: SetupFacts, base: string): SetupStep[] {
+/** An organisation sells nothing, so it is not asked for the bank details customers pay into. */
+export function setupSteps(f: SetupFacts, base: string, { organisation = false }: { organisation?: boolean } = {}): SetupStep[] {
     const settings = `${base}/dashboard/settings`;
-    return [
+    const steps: SetupStep[] = [
         {
             key: "company", title: "Add your address and contact details", href: `${settings}/company`, done: f.hasAddress && f.hasContact,
-            why: "Printed on every quote, invoice and statement.",
+            why: organisation ? "Printed on every job card and requisition." : "Printed on every quote, invoice and statement.",
         },
         {
             key: "tax", title: "Check your VAT rate and number", href: `${settings}/tax`, done: f.taxReviewed || f.hasVatNumber,
@@ -69,11 +70,8 @@ export function setupSteps(f: SetupFacts, base: string): SetupStep[] {
             key: "logo", title: "Upload your logo", href: `${settings}/company`, done: f.hasLogo, optional: true,
             why: "Goes at the top of your documents.",
         },
-        {
-            key: "booking", title: "Take bookings online", href: `${settings}/booking`, done: f.onlineBooking, optional: true,
-            why: "Customers pick a service and a time. Nothing lands in the diary until you approve it.",
-        },
     ];
+    return organisation ? steps.filter((s) => s.key !== "bank") : steps;
 }
 
 /** Done means every required step is done; optional ones never hold a workshop back. */

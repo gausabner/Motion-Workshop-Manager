@@ -224,7 +224,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                                     <div className="flex flex-wrap items-start gap-2">
                                         <ConfirmAction
                                             action={approvePlanChangeAction}
-                                            tenantId={c.tenantId}
+                                            tenantId={c.tenantId} about={`${c.tenant.name}, move to ${c.toPlanName}`}
                                             fields={{ requestId: c.id }}
                                             tone="primary"
                                             label={up ? "Payment received" : "Approve"}
@@ -235,7 +235,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                                             }
                                             confirmLabel={up ? "Yes, switch it on" : "Approve the change"}
                                         />
-                                        <DeclinePlanChange action={declinePlanChangeAction} tenantId={c.tenantId} requestId={c.id} />
+                                        <DeclinePlanChange action={declinePlanChangeAction} tenantId={c.tenantId} about={`${c.tenant.name}, move to ${c.toPlanName}`} requestId={c.id} />
                                     </div>
                                     )}
                                 </li>
@@ -255,7 +255,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                     <>
                         <ConfirmAction
                             action={activateAction}
-                            tenantId={w.id}
+                            tenantId={w.id} about={w.name}
                             tone="primary"
                             label="Payment received"
                             question={`Has ${w.subscription ? money(withVat(Number(w.subscription.priceAmount))) : "the payment"} arrived under ${w.subscription?.reference}? ${w.name} will be switched on, and the owner emailed with a tax invoice.`}
@@ -263,7 +263,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                         />
                         <ConfirmAction
                             action={cancelAction}
-                            tenantId={w.id}
+                            tenantId={w.id} about={w.name}
                             tone="danger"
                             label="Cancel"
                             question={`Cancel ${w.name}'s registration? They will not be able to sign in to it.`}
@@ -282,11 +282,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 renderActions={(w) => (
                     <>
                         <RenewButton w={w} />
-                        <ChangePaidUntil action={setPaidUntilAction} tenantId={w.id} current={billingInputValue(w.subscription!.periodEndsAt!)} />
+                        <ChangePaidUntil action={setPaidUntilAction} tenantId={w.id} about={w.name} current={billingInputValue(w.subscription!.periodEndsAt!)} />
                         {w.status === "PAST_DUE" && (
                             <ConfirmAction
                                 action={reactivateAction}
-                                tenantId={w.id}
+                                tenantId={w.id} about={w.name}
                                 label="Lift read-only"
                                 question={`Lift read-only for ${w.name} without a payment? It goes read-only again tomorrow morning unless its date is changed or a payment is recorded.`}
                                 confirmLabel="Lift read-only"
@@ -306,7 +306,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 renderActions={(w) => (
                     <ConfirmAction
                         action={cancelAction}
-                        tenantId={w.id}
+                        tenantId={w.id} about={w.name}
                         tone="danger"
                         label="Cancel"
                         question={`Cancel ${w.name}'s registration?`}
@@ -330,11 +330,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                             is recorded from the workshop's page, which says
                             exactly which period it buys. */}
                         {w.subscription?.status === "ACTIVE" && w.subscription.periodEndsAt ? (
-                            <ChangePaidUntil action={setPaidUntilAction} tenantId={w.id} current={billingInputValue(w.subscription.periodEndsAt)} />
+                            <ChangePaidUntil action={setPaidUntilAction} tenantId={w.id} about={w.name} current={billingInputValue(w.subscription.periodEndsAt)} />
                         ) : !w.subscription ? (
                             <SetUpBilling
                                 action={setUpBillingAction}
-                                tenantId={w.id}
+                                tenantId={w.id} about={w.name}
                                 plans={PLANS.map((p) => ({ id: p.id, name: p.name, price: p.price }))}
                             />
                         ) : null}
@@ -355,7 +355,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                             {w.subscription?.status === "ACTIVE" && w.subscription.periodEndsAt && <RenewButton w={w} />}
                             <ConfirmAction
                                 action={reactivateAction}
-                                tenantId={w.id}
+                                tenantId={w.id} about={w.name}
                                 label="Switch back on"
                                 question={`Switch ${w.name} back on without a payment? If its paid-up-to date has passed, it goes read-only again tomorrow morning.`}
                                 confirmLabel="Switch on"
@@ -391,7 +391,7 @@ function RenewButton({ w }: { w: Workshop }) {
     return (
         <ConfirmAction
             action={renewAction}
-            tenantId={w.id}
+            tenantId={w.id} about={w.name}
             tone="primary"
             label="Payment received"
             question={`Has ${money(withVat(Number(sub.priceAmount)))} arrived under ${sub.reference}? ${w.name} will be paid up a further ${PERIOD_WORDS[sub.period]}${
@@ -407,7 +407,7 @@ function SuspendButton({ w }: { w: Workshop }) {
     return (
         <ConfirmAction
             action={suspendAction}
-            tenantId={w.id}
+            tenantId={w.id} about={w.name}
             tone="danger"
             label="Suspend"
             question={`Suspend ${w.name}? Nobody there can sign in until it is switched back on. Nothing is deleted, and the owner is emailed how to pay to restore access.`}

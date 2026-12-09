@@ -48,7 +48,8 @@ test("an invoice is raised, processed and settled", async ({ page, workshop }) =
     await page.getByRole("button", { name: "Process invoice" }).click();
     await expect(page.getByText(/correct the highlighted fields/i)).toBeVisible();
 
-    await page.getByRole("textbox", { name: /^Odometer/ }).fill("88500");
+    // The dialog's own reading; the job card's Odometer field sits behind it.
+    await page.getByRole("dialog").getByRole("textbox", { name: /^Odometer/ }).fill("88500");
     await page.getByRole("button", { name: "Process invoice" }).click();
 
     // Processing is what gives it a number; a draft has none.

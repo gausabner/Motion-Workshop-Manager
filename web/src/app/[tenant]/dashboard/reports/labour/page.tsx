@@ -9,6 +9,7 @@ import { labourReport } from "@/lib/time/queries";
 import { addDays, startOfWeek, toZoned } from "@/lib/diary/time";
 import { hoursLabel } from "@/lib/time/clock";
 import { DownloadPair } from "@/components/exports/DownloadPair";
+import { DatePick } from "@/components/ui/date-pick";
 
 export const metadata = { title: "Mechanic time | MOTION Workshop Manager" };
 
@@ -48,8 +49,8 @@ export default async function LabourReportPage({ params, searchParams }: { param
                     <form method="get" action={base} className="flex flex-wrap items-center gap-2 text-sm">
                         <Link href={week(-1)} className="rounded-sm border border-slate-300 bg-white px-2 py-1 text-xs hover:bg-slate-50">Last week</Link>
                         <Link href={week(0)} className="rounded-sm border border-slate-300 bg-white px-2 py-1 text-xs hover:bg-slate-50">This week</Link>
-                        <input type="date" name="from" defaultValue={from} className="h-8 rounded-sm border border-slate-300 bg-white px-2" aria-label="From" />
-                        <input type="date" name="to" defaultValue={to} className="h-8 rounded-sm border border-slate-300 bg-white px-2" aria-label="To" />
+                        <DatePick name="from" defaultValue={from} aria-label="From" className="w-40" inputClassName="h-8 text-sm" />
+                        <DatePick name="to" defaultValue={to} aria-label="To" className="w-40" inputClassName="h-8 text-sm" />
                         <button type="submit" className="h-8 rounded-sm border border-slate-300 bg-white px-3 hover:bg-slate-50">Show</button>
                     </form>
                     <DownloadPair tenant={slug} report="labour" params={{ from, to }} />

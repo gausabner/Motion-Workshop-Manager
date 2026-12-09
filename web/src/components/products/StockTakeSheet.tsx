@@ -8,6 +8,7 @@ import { summarise } from "@/lib/stock/stocktake";
 import type { StockTakeRecord } from "@/lib/stock/stocktake-service";
 import { money } from "@/lib/format";
 import { useConfirm } from "@/components/ui/confirm";
+import { SaveStatus } from "@/components/ui/save-status";
 
 const cell = "h-8 w-24 rounded-sm border border-slate-200 bg-white px-2 text-right text-sm tabular-nums disabled:bg-slate-50";
 
@@ -127,10 +128,10 @@ export function StockTakeSheet({ tenant, take, currency }: { tenant: string; tak
                         }}>
                         Apply the count
                     </Button>
-                    {status && <p className={`text-sm ${status.ok ? "text-teal-700" : "text-red-600"}`} role={status.ok ? "status" : "alert"}>{status.text}</p>}
+                    <SaveStatus status={status} />
                 </div>
             )}
-            {!editable && status && <p className={`text-sm ${status.ok ? "text-teal-700" : "text-red-600"}`}>{status.text}</p>}
+            {!editable && <SaveStatus status={status} />}
         </div>
     );
 }

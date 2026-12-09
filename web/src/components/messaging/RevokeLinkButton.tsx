@@ -1,30 +1,27 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 import { revokeShareLinkAction } from "@/lib/messaging/actions";
+import { useConfirm } from "@/components/ui/confirm";
 
-/** Two clicks, because it stops a customer opening a document they were sent. */
+/** Asked first, because it stops a customer opening a document they were sent. */
 export function RevokeLinkButton({ tenant, shareLinkId }: { tenant: string; shareLinkId: string }) {
-    const [confirming, setConfirming] = useState(false);
     const [pending, start] = useTransition();
+    const ask = useConfirm();
 
-    if (!confirming) {
-        return (
-            <button type="button" onClick={() => setConfirming(true)} className="text-[11px] text-slate-500 hover:text-red-700">
-                Withdraw link
-            </button>
-        );
+    async function withdraw() {
+        const yes = await ask({
+            title: "Withdraw this link?",
+            description: "The customer will no longer be able to open it. Send a new link if they need it again.",
+            confirm: "Withdraw the link",
+            tone: "danger",
+        });
+        if (yes) start(() => revokeShareLinkAction(tenant, shareLinkId));
     }
+
     return (
-        <span className="inline-flex items-center gap-2 text-[11px]">
-            <button
-                type="button" disabled={pending}
-                onClick={() => start(async () => { await revokeShareLinkAction(tenant, shareLinkId); setConfirming(false); })}
-                className="font-medium text-red-700 hover:underline disabled:opacity-60"
-            >
-                {pending ? "Withdrawing…" : "Confirm — it will stop opening"}
-            </button>
-            <button type="button" onClick={() => setConfirming(false)} className="text-slate-500 hover:text-slate-600">Cancel</button>
-        </span>
+        <button type="button" onClick={withdraw} disabled={pending} className="text-xs text-slate-600 hover:text-red-700 disabled:opacity-60">
+            {pending ? "Withdrawing…" : "Withdraw link"}
+        </button>
     );
 }

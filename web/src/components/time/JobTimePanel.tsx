@@ -2,10 +2,11 @@ import { AlertTriangle, Clock } from "lucide-react";
 import { AddTimeForm, DeleteTimeButton, StopClockButton } from "@/components/time/JobTimeForm";
 import type { jobTime } from "@/lib/time/queries";
 import { hoursLabel } from "@/lib/time/clock";
+import { momentIn } from "@/lib/format";
 
 type Time = Awaited<ReturnType<typeof jobTime>>;
 
-const when = (d: Date) => d.toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Windhoek" });
+const when = (d: Date) => momentIn(d, "Africa/Windhoek");
 
 /**
  * Time on a job, set against its estimate and what it was charged. The
@@ -32,7 +33,7 @@ export function JobTimePanel({ tenant, documentId, time, mechanics, canEdit }: {
                             <span className="text-slate-700">
                                 <strong className="font-medium">{r.mechanic}</strong>
                                 <span className="text-slate-500"> · {when(r.startedAt)}{r.endedAt ? ` → ${when(r.endedAt)}` : ""}</span>
-                                {r.source === "MANUAL" && <span className="ml-1 rounded-sm bg-slate-100 px-1 text-[10px] uppercase text-slate-500">added</span>}
+                                {r.source === "MANUAL" && <span className="ml-1 rounded-sm bg-slate-100 px-1 text-[10px] uppercase text-slate-700">added</span>}
                                 {r.note && <span className="text-slate-500"> · {r.note}</span>}
                             </span>
                             <span className="flex items-center gap-3">

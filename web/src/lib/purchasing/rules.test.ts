@@ -48,6 +48,7 @@ test("an order stops being editable once goods arrive against it", () => {
 test("a supplier invoice says what is missing before it will process", () => {
     assert.match(processInvoiceError("DRAFT", 0, "INV-77")!, /at least one line/);
     assert.match(processInvoiceError("DRAFT", 2, "  ")!, /supplier's invoice number/);
+    assert.match(processInvoiceError("DRAFT", 2, null)!, /supplier's invoice number/, "a draft started before the paper arrived has no number yet");
     assert.match(processInvoiceError("PROCESSED", 2, "INV-77")!, /Only a draft/);
     assert.equal(processInvoiceError("DRAFT", 2, "INV-77"), null);
 });

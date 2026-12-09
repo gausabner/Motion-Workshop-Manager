@@ -1,11 +1,17 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Mail } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Mail, Paperclip } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { Field as UiField, FieldLabel } from "@ui-sdk/react/field";
+import { Choice } from "@/components/ui/choice";
+import { FileInput, FileInputTrigger, formatFileSize } from "@ui-sdk/react/file-input";
 import { Outcome, Panel, field } from "@/components/settings/council/shared";
 import { addQuoteAction, chooseQuoteAction, removeQuoteAction, requestQuotesAction, submitRequisitionAction } from "@/lib/requisitions/actions";
 import type { RequisitionAnswer, RequisitionView } from "@/lib/requisitions/view";
+import { DatePick } from "@/components/ui/date-pick";
+import { dateShort, money, currencySymbol } from "@/lib/format";
 
 /**
  * A purchase requisition's quotations: what each supplier quoted, the one put
@@ -20,14 +26,15 @@ type Answer = (a: RequisitionAnswer, announce?: boolean) => void;
 
 const touch = "pointer-coarse:min-h-11";
 const label = "text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500";
-const money = (n: number) => n.toLocaleString("en-NA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const day = (ymd: string) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
+const day = (ymd: string) => dateShort(`${ymd}T00:00:00Z`);
 
 export function Quotations({ tenant, view, suppliers, currency, when, onAnswer }: { tenant: string; view: RequisitionView; suppliers: SupplierOption[]; currency: string; when: (iso: string) => string; onAnswer: Answer }) {
     const have = view.quotes.length;
     const need = view.quotesRequired;
     const chosen = view.quotes.find((q) => q.chosen);
-    const rule = `${have} of ${need} ${need === 1 ? "quotation" : "quotations"}`;
+    // "1 of 3 quotations" while short; once there are enough, "2 quotations, 1 needed" (it read "2 of 1 quotation").
+    const quotations = (n: number) => `${n} ${n === 1 ? "quotation" : "quotations"}`;
+    const rule = have < need ? `${have} of ${quotations(need)}` : `${quotations(have)}, ${need} needed`;
     const ready = have >= need && !!chosen;
     return (
         <Panel wide level={2} title="Quotations" action={<span className={`text-xs font-medium ${ready ? "text-slate-700" : "text-slate-600"}`}>{rule}</span>}>
@@ -40,7 +47,7 @@ export function Quotations({ tenant, view, suppliers, currency, when, onAnswer }
                     <thead role="rowgroup">
                         <tr role="row" className={`text-left ${label}`}>
                             <th role="columnheader" scope="col" className="px-4 py-2 font-semibold">Supplier</th>
-                            <th role="columnheader" scope="col" className="py-2 pr-3 text-right font-semibold">Excl. VAT, {currency}</th>
+                            <th role="columnheader" scope="col" className="py-2 pr-3 text-right font-semibold">Excl. VAT</th>
                             <th role="columnheader" scope="col" className="py-2 pr-3 font-semibold">Their reference</th>
                             <th role="columnheader" scope="col" className="py-2 pr-3 font-semibold">Valid until</th>
                             <th role="columnheader" scope="col" className="py-2 pr-3 font-semibold">Obtained by</th>
@@ -56,7 +63,7 @@ export function Quotations({ tenant, view, suppliers, currency, when, onAnswer }
                                     {q.chosen && <span className="ml-2 text-xs font-semibold text-teal-700">Chosen</span>}
                                     {q.note && <span className="block text-xs font-normal text-slate-600">{q.note}</span>}
                                 </td>
-                                <td role="cell" data-label={`Excl. VAT, ${currency}`} className="py-2 pr-3 text-right tabular-nums">{money(q.amount)}</td>
+                                <td role="cell" data-label="Excl. VAT" className="py-2 pr-3 text-right tabular-nums">{money(q.amount, currency)}</td>
                                 <td role="cell" data-label="Their reference" className="py-2 pr-3 text-slate-700">{q.reference ?? "—"}</td>
                                 <td role="cell" data-label="Valid until" className="whitespace-nowrap py-2 pr-3 tabular-nums text-slate-700">{q.validUntil ? day(q.validUntil) : "—"}</td>
                                 <td role="cell" data-label="Obtained by" className="py-2 pr-3 text-slate-700">{q.obtainedBy}</td>
@@ -115,33 +122,40 @@ function AddQuote({ tenant, view, suppliers, currency, onAnswer }: { tenant: str
         <form key={key} action={act} className="space-y-3 border-t border-slate-200 px-4 py-3">
             <p className="text-xs font-semibold text-slate-900">Add a quotation</p>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <UiField className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-700">
+                    <FieldLabel>Supplier</FieldLabel>
+                    <Choice name="supplierId" required placeholder="Choose the supplier" options={suppliers.map((s) => ({ value: s.id, label: s.name }))} className={`font-normal ${touch}`} />
+                </UiField>
                 <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-700">
-                    Supplier
-                    <select name="supplierId" required defaultValue="" className={`${field} font-normal ${touch}`}>
-                        <option value="" disabled>Choose the supplier</option>
-                        {suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                    </select>
-                </label>
-                <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-700">
-                    Amount excl. VAT, {currency}
+                    Amount excl. VAT, {currencySymbol(currency)}
                     <input name="amount" required inputMode="decimal" className={`${field} text-right font-normal tabular-nums ${touch}`} />
                 </label>
                 <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-700">
                     Their reference
                     <input name="reference" maxLength={60} className={`${field} font-normal ${touch}`} />
                 </label>
-                <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-700">
-                    Valid until
-                    <input type="date" name="validUntil" className={`${field} font-normal ${touch}`} />
-                </label>
+                <UiField className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-700">
+                    <FieldLabel>Valid until</FieldLabel>
+                    <DatePick name="validUntil" inputClassName={`font-normal ${touch}`} />
+                </UiField>
                 <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-700 sm:col-span-2">
                     Note
                     <input name="note" maxLength={200} className={`${field} font-normal ${touch}`} />
                 </label>
-                <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-700 sm:col-span-3">
-                    The quotation, scanned or photographed
-                    <input type="file" name="scan" accept="image/*,application/pdf" className={`text-sm font-normal text-slate-700 file:mr-3 file:h-8 file:rounded-sm file:border file:border-slate-300 file:bg-white file:px-3 file:text-sm file:text-slate-900 ${touch}`} />
-                </label>
+                <UiField className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-700 sm:col-span-3">
+                    <FieldLabel>The quotation, scanned or photographed</FieldLabel>
+                    <FileInput name="scan" accept={["image/*", "application/pdf"]}>
+                        {({ value: [file] }) => (
+                            <span className="flex min-w-0 flex-wrap items-center gap-3">
+                                <FileInputTrigger className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-8", touch)}>
+                                    <Paperclip className="h-3.5 w-3.5" aria-hidden />
+                                    {file ? "Choose another file" : "Choose a file"}
+                                </FileInputTrigger>
+                                <span className="min-w-0 truncate text-sm font-normal text-slate-700">{file ? `${file.name} · ${formatFileSize(file.size)}` : "No file chosen"}</span>
+                            </span>
+                        )}
+                    </FileInput>
+                </UiField>
             </div>
             <div className="flex flex-wrap items-center gap-3">
                 <Button type="submit" size="sm" variant="outline" className={`h-9 ${touch}`} disabled={pending}>{pending ? "Adding…" : "Add the quotation"}</Button>

@@ -1,12 +1,14 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { AlertTriangle, TrendingUp } from "lucide-react";
+import { TrendingUp } from "lucide-react";
+import { Notice } from "@/components/ui/notice";
 import { requireTenant } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
+import { AccessDenied } from "@/components/layout/AccessDenied";
 import { marginReport, type MarginRow } from "@/lib/stock/reports";
 import { startOfMonth, toZoned } from "@/lib/diary/time";
 import { money } from "@/lib/format";
 import { DownloadPair } from "@/components/exports/DownloadPair";
+import { DatePick } from "@/components/ui/date-pick";
 
 export const metadata = { title: "Profit | MOTION Workshop Manager" };
 
@@ -35,14 +37,14 @@ function Rows({ rows, currency, href }: { rows: MarginRow[]; currency: string; h
                 <tr key={r.key} className="hover:bg-slate-50">
                     <td className="px-4 py-1.5">
                         {href ? <Link href={href(r)} className="font-medium text-slate-800 hover:text-teal-700">{r.label}</Link> : <span className="font-medium text-slate-800">{r.label}</span>}
-                        {r.sub && <span className="block text-[11px] text-slate-500">{r.sub}</span>}
+                        {r.sub && <span className="block text-xs text-slate-500">{r.sub}</span>}
                     </td>
                     <td className="px-2 py-1.5 text-right tabular-nums text-slate-500">{r.quantity}</td>
                     <td className="px-2 py-1.5 text-right tabular-nums text-slate-700">{money(r.margin.sales, currency)}</td>
                     <td className="px-2 py-1.5 text-right tabular-nums text-slate-500">{money(r.margin.cost, currency)}</td>
                     <td className={`px-4 py-1.5 text-right font-semibold tabular-nums ${r.margin.profit < 0 ? "text-red-700" : "text-slate-800"}`}>
                         {money(r.margin.profit, currency)}
-                        <span className="ml-1 text-[11px] font-normal text-slate-500">{r.margin.percent === null ? "" : `${r.margin.percent}%`}</span>
+                        <span className="ml-1 text-xs font-normal text-slate-500">{r.margin.percent === null ? "" : `${r.margin.percent}%`}</span>
                     </td>
                 </tr>
             ))}
@@ -53,7 +55,8 @@ function Rows({ rows, currency, href }: { rows: MarginRow[]; currency: string; h
 export default async function MarginReportPage({ params, searchParams }: { params: Promise<{ tenant: string }>; searchParams: Promise<{ from?: string; to?: string }> }) {
     const [{ tenant: slug }, sp] = await Promise.all([params, searchParams]);
     const { db, tenant, membership } = await requireTenant(slug);
-    if (!can(membership, "reports:view") || !can(membership, "documents:see_cost")) notFound();
+    if (!can(membership, "reports:view") || !can(membership, "documents:see_cost"))
+        return <AccessDenied tenant={slug} group={membership.group} needs="see profit" />;
 
     const today = toZoned(new Date(), tenant.timezone).day;
     const from = valid(sp.from) ?? startOfMonth(today);
@@ -71,8 +74,8 @@ export default async function MarginReportPage({ params, searchParams }: { param
                 </div>
                 <div className="flex flex-wrap items-end gap-2">
                     <form action={base} method="get" className="flex items-end gap-2 text-sm">
-                        <label className="space-y-1"><span className="block text-xs text-slate-500">From</span><input type="date" name="from" defaultValue={from} className="h-9 rounded-md border border-slate-300 px-2" /></label>
-                        <label className="space-y-1"><span className="block text-xs text-slate-500">To</span><input type="date" name="to" defaultValue={to} className="h-9 rounded-md border border-slate-300 px-2" /></label>
+                        <div className="space-y-1"><span className="block text-xs text-slate-600">From</span><DatePick name="from" defaultValue={from} aria-label="From" className="w-40" /></div>
+                        <div className="space-y-1"><span className="block text-xs text-slate-600">To</span><DatePick name="to" defaultValue={to} aria-label="To" className="w-40" /></div>
                         <button type="submit" className="h-9 rounded-md border border-slate-300 px-3 hover:bg-slate-50">Show</button>
                     </form>
                     <DownloadPair tenant={slug} report="profit" params={{ from, to }} />
@@ -83,7 +86,7 @@ export default async function MarginReportPage({ params, searchParams }: { param
                 {[
                     { label: "Sales", value: money(report.totals.sales, tenant.currency), tone: "text-slate-900" },
                     { label: "Cost", value: money(report.totals.cost, tenant.currency), tone: "text-slate-600" },
-                    { label: "Profit", value: money(report.totals.profit, tenant.currency), tone: report.totals.profit < 0 ? "text-red-700" : "text-teal-700" },
+                    { label: "Profit", value: money(report.totals.profit, tenant.currency), tone: report.totals.profit < 0 ? "text-red-700" : "text-slate-900" },
                     { label: "Margin", value: report.totals.percent === null ? "—" : `${report.totals.percent}%`, tone: "text-slate-900" },
                 ].map((tile) => (
                     <div key={tile.label} className={`${card} px-4 py-3`}>
@@ -94,10 +97,9 @@ export default async function MarginReportPage({ params, searchParams }: { param
             </div>
 
             {report.missingCost > 0 && (
-                <p className="flex items-start gap-2 rounded-sm border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <Notice tone="caution">
                     {report.missingCost} part {report.missingCost === 1 ? "line was" : "lines were"} sold with no cost recorded, so the profit above is flattered. Put a cost on those products.
-                </p>
+                </Notice>
             )}
 
             <section className={card}>
@@ -114,7 +116,7 @@ export default async function MarginReportPage({ params, searchParams }: { param
                 <section className={card}>
                     <h2 className="border-b bg-slate-50 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Sold at a loss, or close to it</h2>
                     <table className="w-full text-sm"><Head /><Rows rows={report.worstProducts} currency={tenant.currency} /></table>
-                    <p className="border-t border-slate-100 px-4 py-2 text-[11px] text-slate-500">Under 10% margin, or below cost. Usually a stale cost price, or a discount that went too far.</p>
+                    <p className="border-t border-slate-100 px-4 py-2 text-xs text-slate-500">Under 10% margin, or below cost. Usually a stale cost price, or a discount that went too far.</p>
                 </section>
             )}
 

@@ -1,4 +1,4 @@
-import { ArrowUpRight, Check, Clock } from "lucide-react";
+import { Check, Clock, ReceiptText } from "lucide-react";
 
 /**
  * Monday morning, as the owner finds it.
@@ -21,12 +21,9 @@ import { ArrowUpRight, Check, Clock } from "lucide-react";
 function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
     return (
         <div
-            // Paper on paper now, so the lift comes from a hairline and a
-            // soft shadow rather than from contrast against a dark ground.
-            // The backdrop-blur went with the dark hero and is not missed: a
-            // blur on a large scrolling surface is a frame-rate problem on a
-            // phone, and it was buying nothing here.
-            className={`rounded-2xl border border-slate-200 bg-white p-4 shadow-lg shadow-slate-900/[0.04] ${className}`}
+            // Drawn the way the dashboard draws a panel: a hairline, square
+            // corners, no lift. The page promises that screen, so it shows it.
+            className={`rounded-xs border border-slate-200 bg-white p-4 ${className}`}
         >
             {children}
         </div>
@@ -38,7 +35,7 @@ export function MondayMorning() {
         <div aria-hidden className="relative mx-auto w-full max-w-4xl">
             <div className="grid gap-4 sm:grid-cols-3">
                 {/* On the floor now */}
-                <Card className="sm:translate-y-6">
+                <Card>
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Open job cards</p>
                     <p className="mt-2 text-[26px] font-semibold tabular-nums leading-none tracking-tight text-slate-900">7</p>
                     <p className="mt-1 text-[12px] text-slate-500">across 4 bays</p>
@@ -49,7 +46,7 @@ export function MondayMorning() {
                         ].map(([plate, status]) => (
                             <div key={plate} className="flex items-center justify-between gap-2">
                                 <span className="text-[12px] font-medium text-slate-800">{plate}</span>
-                                <span className="text-[11px] text-slate-500">{status}</span>
+                                <span className="text-xs text-slate-500">{status}</span>
                             </div>
                         ))}
                     </div>
@@ -59,30 +56,22 @@ export function MondayMorning() {
                 <Card>
                     <div className="flex items-start justify-between">
                         <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Invoiced this month</p>
-                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-teal-50 text-teal-700">
-                            <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2.5} />
-                        </span>
+                        <ReceiptText className="h-4 w-4 text-slate-500" strokeWidth={2} />
                     </div>
                     <p className="mt-2 text-[26px] font-semibold tabular-nums leading-none tracking-tight text-slate-900">
                         N$ 142,380.00
                     </p>
-                    <p className="mt-1 text-[12px] text-teal-700">+12% on last month</p>
-                    {/* A bar row, drawn from fixed heights rather than a chart
-                        library: it is an illustration, and shipping a charting
-                        dependency to draw eight rectangles would be silly. */}
+                    <p className="mt-1 text-[12px] text-slate-600">N$ 18,240.00 still to collect</p>
+                    {/* Week by week, this week in the accent: drawn from fixed heights, because it is an illustration. */}
                     <div className="mt-4 flex h-12 items-end gap-1.5">
-                        {[38, 52, 44, 66, 58, 79, 71, 96].map((h, i) => (
-                            <span
-                                key={i}
-                                className="flex-1 rounded-t-[3px] bg-gradient-to-t from-teal-600/25 to-teal-500"
-                                style={{ height: `${h}%` }}
-                            />
+                        {[38, 52, 44, 66, 58, 79, 71, 96].map((h, i, all) => (
+                            <span key={i} className={`flex-1 ${i === all.length - 1 ? "bg-teal-700" : "bg-slate-300"}`} style={{ height: `${h}%` }} />
                         ))}
                     </div>
                 </Card>
 
                 {/* Waiting on you */}
-                <Card className="sm:translate-y-10">
+                <Card>
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Needs attention</p>
                     <ul className="mt-3 space-y-2.5">
                         {[
@@ -91,7 +80,7 @@ export function MondayMorning() {
                             { icon: Check, text: "Month-end export ready", tone: "text-teal-700 bg-teal-50" },
                         ].map((row) => (
                             <li key={row.text} className="flex items-center gap-2.5">
-                                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${row.tone}`}>
+                                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-xs ${row.tone}`}>
                                     <row.icon className="h-3 w-3" strokeWidth={2.5} />
                                 </span>
                                 <span className="text-[12px] leading-snug text-slate-700">{row.text}</span>

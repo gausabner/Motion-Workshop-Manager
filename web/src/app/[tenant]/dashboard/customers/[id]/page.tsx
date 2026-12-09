@@ -11,6 +11,8 @@ import { redactContact } from "@/lib/auth/redact";
 import { can } from "@/lib/auth/permissions";
 import { getCustomer, listCustomerSources } from "@/lib/customers/queries";
 import { getCustomerAccount } from "@/lib/payments/queries";
+import { listOpenWork } from "@/lib/documents/queries";
+import { OpenWorkPanel } from "@/components/customers/OpenWorkPanel";
 import { listMessages } from "@/lib/messaging/queries";
 import { MessageLog } from "@/components/messaging/MessageLog";
 import { businessToday } from "@/lib/tenant/today";
@@ -19,6 +21,7 @@ import { PortalPanel } from "@/components/portal/PortalPanel";
 import { portalSettings } from "@/lib/settings/schema";
 import type { Metadata } from "next";
 import { tabTitle } from "@/lib/copy/terms";
+import { SaveStatus } from "@/components/ui/save-status";
 
 export async function generateMetadata({ params }: { params: Promise<{ tenant: string; id: string }> }): Promise<Metadata> {
     const { tenant: slug, id } = await params;
@@ -30,12 +33,13 @@ export async function generateMetadata({ params }: { params: Promise<{ tenant: s
 export default async function CustomerPage({ params, searchParams }: { params: Promise<{ tenant: string; id: string }>; searchParams: Promise<{ saved?: string }> }) {
     const [{ tenant: slug, id }, { saved }] = await Promise.all([params, searchParams]);
     const { db, tenant, membership } = await requireTenant(slug);
-    const [customer, sources, account, messages, portalLinks] = await Promise.all([
+    const [customer, sources, account, messages, portalLinks, openWork] = await Promise.all([
         getCustomer(db, id), listCustomerSources(db), getCustomerAccount(db, id, businessToday(tenant.timezone)), listMessages(db, { customerId: id }, 25),
         db.shareLink.findMany({
             where: { kind: "PORTAL", targetId: id }, orderBy: { createdAt: "desc" }, take: 5,
             select: { id: true, createdAt: true, expiresAt: true, revokedAt: true, openCount: true, lastOpenedAt: true },
         }),
+        listOpenWork(db, id),
     ]);
     if (!customer) notFound();
     // Same rule as the list: a role without contact visibility never receives
@@ -59,12 +63,14 @@ export default async function CustomerPage({ params, searchParams }: { params: P
                     </div>
                 </div>
                 <div className="flex items-center gap-2">
-                    {saved && <span className="text-sm text-teal-700">Saved</span>}
+                    <SaveStatus status={saved ? { ok: true, text: "Saved" } : null} />
                     <ArchiveCustomerButton tenant={slug} id={customer.id} archived={!!customer.archivedAt} />
                 </div>
             </div>
 
             <AccountSummary tenant={slug} customerId={customer.id} account={account} canTakePayment={can(membership, "payments:take")} />
+
+            <OpenWorkPanel tenant={slug} customerId={customer.id} rows={openWork} />
 
             <section id="vehicles" className="border border-slate-200 rounded-sm bg-white">
                 <div className="flex items-center justify-between px-4 py-2 border-b bg-slate-50">

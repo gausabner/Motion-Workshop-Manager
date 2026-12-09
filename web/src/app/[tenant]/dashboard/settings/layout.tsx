@@ -1,99 +1,11 @@
 import Link from "next/link";
 import { NavLink } from "@/components/layout/NavLink";
 import { requireTenant } from "@/lib/auth/session";
-import { FEATURES, PLAN_NAMES, includes, type Feature } from "@/lib/plans/features";
-import { Building2, FileText, Users, MessageSquare, Calendar, Globe, ClipboardCheck, Tags, Upload, KeyRound, Share2, CreditCard, Hash, Lock, Network, Warehouse, FileSignature } from "lucide-react";
-import { TERM } from "@/lib/copy/terms";
+import { can } from "@/lib/auth/permissions";
+import { settingsNeeds, sidebarNavItems } from "@/components/settings/menu";
+import { FEATURES, PLAN_NAMES, includes } from "@/lib/plans/features";
+import { Lock } from "lucide-react";
 
-const sidebarNavItems: { title: string; href: string; icon: React.ReactNode; feature?: Feature }[] = [
-    {
-        title: "Company profile",
-        href: "company",
-        icon: <Building2 className="w-4 h-4 mr-2" />,
-    },
-    {
-        title: "Tax and terms",
-        href: "tax",
-        icon: <FileText className="w-4 h-4 mr-2" />,
-    },
-    {
-        title: "Document numbers",
-        href: "numbering",
-        icon: <Hash className="w-4 h-4 mr-2" />,
-    },
-    {
-        title: "Bookings",
-        href: "booking",
-        icon: <Calendar className="w-4 h-4 mr-2" />,
-    },
-    {
-        title: "Messages and templates",
-        href: "messaging",
-        icon: <MessageSquare className="w-4 h-4 mr-2" />,
-    },
-    {
-        title: "Price matrices",
-        href: "pricing",
-        feature: "stock" as Feature,
-        icon: <Tags className="w-4 h-4 mr-2" />,
-    },
-    {
-        title: "Inspection templates",
-        href: "inspections",
-        feature: "inspections" as Feature,
-        icon: <ClipboardCheck className="w-4 h-4 mr-2" />,
-    },
-    {
-        title: "Customer portal",
-        href: "portal",
-        icon: <Globe className="w-4 h-4 mr-2" />,
-    },
-    {
-        title: "Organisation",
-        href: "organisation",
-        feature: "requisitions" as Feature,
-        icon: <Network className="w-4 h-4 mr-2" />,
-    },
-    {
-        title: "Workshops and bays",
-        href: "workshops",
-        feature: "requisitions" as Feature,
-        icon: <Warehouse className="w-4 h-4 mr-2" />,
-    },
-    {
-        title: "Requisition rules",
-        href: "requisitions",
-        feature: "requisitions" as Feature,
-        icon: <FileSignature className="w-4 h-4 mr-2" />,
-    },
-    {
-        title: TERM.accountingIntegration,
-        href: "handoff",
-        feature: "handoff" as Feature,
-        icon: <Share2 className="w-4 h-4 mr-2" />,
-    },
-    {
-        title: "Import",
-        href: "import",
-        icon: <Upload className="w-4 h-4 mr-2" />,
-    },
-    {
-        title: "API keys",
-        href: "api",
-        feature: "api" as Feature,
-        icon: <KeyRound className="w-4 h-4 mr-2" />,
-    },
-    {
-        title: "Team",
-        href: "users",
-        icon: <Users className="w-4 h-4 mr-2" />,
-    },
-    {
-        title: "Billing",
-        href: "billing",
-        icon: <CreditCard className="w-4 h-4 mr-2" />,
-    },
-];
 
 export default async function SettingsLayout({
     children,
@@ -107,9 +19,11 @@ export default async function SettingsLayout({
     // Settings for a Full workshop feature the plan does not include are shown
     // locked, leading to Billing, as in the main navigation. Council-only ones
     // are not offered at all.
-    const { plan } = await requireTenant(resolvedParams.tenant);
+    const { plan, membership } = await requireTenant(resolvedParams.tenant);
     const isLocked = (item: (typeof sidebarNavItems)[number]) => !!item.feature && !includes(plan, item.feature);
-    const items = sidebarNavItems.filter((item) => !isLocked(item) || FEATURES[item.feature!].plan !== "council");
+    const items = sidebarNavItems
+        .filter((item) => can(membership, settingsNeeds(item.href)))
+        .filter((item) => !isLocked(item) || FEATURES[item.feature!].plan !== "council");
 
     return (
         <div className="flex flex-col space-y-6">

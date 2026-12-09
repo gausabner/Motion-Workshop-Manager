@@ -53,7 +53,7 @@ export async function createCampaignAction(slug: string, input: CampaignInput, f
     if (!audience.success) return { ok: false, message: audience.error.issues[0]?.message ?? "Check the audience" };
     let id: string;
     try {
-        const created = await db.$transaction((tx) => createCampaign(tx, db, tenant, membership.id, campaign.data, audience.data), { timeout: 20_000 });
+        const created = await db.$transaction((tx) => createCampaign(tx, tenant, membership.id, campaign.data, audience.data), { timeout: 20_000 });
         id = created.id;
     } catch (error) {
         return { ok: false, message: error instanceof Error ? error.message : "The campaign was not created" };

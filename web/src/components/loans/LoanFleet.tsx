@@ -4,10 +4,13 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Car, Plus } from "lucide-react";
+import { Field as UiField, FieldLabel } from "@ui-sdk/react/field";
 import { Button } from "@/components/ui/button";
+import { Choice } from "@/components/ui/choice";
 import { LOAN_STATE_LABELS, loanSummary } from "@/lib/loans/rules";
 import { bookLoanAction, cancelLoanAction, handOverAction, saveLoanVehicleAction, takeBackAction } from "@/lib/loans/actions";
 import type { loanFleet } from "@/lib/loans/service";
+import { DateTimePick } from "@/components/ui/time-pick";
 
 type Fleet = Awaited<ReturnType<typeof loanFleet>>;
 const field = "h-8 rounded-md border border-slate-300 bg-white px-2 text-sm";
@@ -114,20 +117,14 @@ export function LoanFleet({ tenant, fleet, timezone, customers, jobs, today }: {
                                     outAt: String(fd.get("outAt") ?? ""), dueBackAt: String(fd.get("dueBackAt") ?? ""), note: String(fd.get("note") ?? ""),
                                 }))}
                             >
-                                <label className="space-y-1 text-xs text-slate-500"><span className="block">Who is taking it</span>
-                                    <select name="customerId" className={`${field} w-56`}>
-                                        <option value="">Not said</option>
-                                        {customers.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-                                    </select>
-                                </label>
-                                <label className="space-y-1 text-xs text-slate-500"><span className="block">While we have their car in for</span>
-                                    <select name="documentId" className={`${field} w-56`}>
-                                        <option value="">No job</option>
-                                        {jobs.map((j) => <option key={j.id} value={j.id}>{j.label}</option>)}
-                                    </select>
-                                </label>
-                                <label className="space-y-1 text-xs text-slate-500"><span className="block">Out</span><input type="datetime-local" name="outAt" defaultValue={`${today}T08:00`} className={`${field} w-44`} /></label>
-                                <label className="space-y-1 text-xs text-slate-500"><span className="block">Due back</span><input type="datetime-local" name="dueBackAt" defaultValue={`${today}T17:00`} className={`${field} w-44`} /></label>
+                                <UiField className="space-y-1 text-xs text-slate-600"><FieldLabel className="block">Who is taking it</FieldLabel>
+                                    <Choice name="customerId" allowEmpty="Not said" options={customers.map((c) => ({ value: c.id, label: c.label }))} className="w-56" />
+                                </UiField>
+                                <UiField className="space-y-1 text-xs text-slate-600"><FieldLabel className="block">While we have their car in for</FieldLabel>
+                                    <Choice name="documentId" allowEmpty="No job" options={jobs.map((j) => ({ value: j.id, label: j.label }))} className="w-56" />
+                                </UiField>
+                                <div role="group" aria-label="Out" className="space-y-1 text-xs text-slate-600"><span className="block" aria-hidden="true">Out</span><DateTimePick name="outAt" label="Out" defaultValue={`${today}T08:00`} className="w-60" /></div>
+                                <div role="group" aria-label="Due back" className="space-y-1 text-xs text-slate-600"><span className="block" aria-hidden="true">Due back</span><DateTimePick name="dueBackAt" label="Due back" defaultValue={`${today}T17:00`} className="w-60" /></div>
                                 <Button type="submit" size="sm" className="bg-teal-700 hover:bg-teal-800" disabled={busy}>Book</Button>
                             </form>
                         )}

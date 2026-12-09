@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { prisma } from "@/lib/db";
 import { recordOpen } from "@/lib/sharing/links";
 import { inspectionForToken } from "@/lib/inspections/public";
 import { CustomerApproval } from "@/components/inspections/CustomerApproval";
@@ -22,19 +21,22 @@ export default async function ApprovePage({ params }: { params: Promise<{ token:
     if (!found.ok) {
         return (
             <main className="grid min-h-svh place-items-center bg-slate-100 p-6">
-                <div className="max-w-sm rounded-lg border border-slate-200 bg-white p-6 text-center">
+                <div className="max-w-sm rounded-sm border border-slate-200 bg-white p-6 text-center">
                     <h1 className="text-lg font-bold text-slate-800">Link unavailable</h1>
                     <p className="mt-2 text-slate-600">{REASONS[found.reason]}</p>
                 </div>
             </main>
         );
     }
-    const { inspection, tenant, share } = found;
+    const { inspection, tenant, share, db } = found;
 
     // The workshop sees when the customer first looked, and the link counts the open.
+    // Through the tenant's client: Inspection is under row-level security, and the
+    // unscoped client matched no row, so this update threw and every approval link
+    // answered with a server error.
     await recordOpen(share.id);
     if (!inspection.customerViewedAt) {
-        await prisma.inspection.update({ where: { id: inspection.id }, data: { customerViewedAt: new Date() } });
+        await db.inspection.update({ where: { id: inspection.id }, data: { customerViewedAt: new Date() } });
     }
 
     const photo = (id: string) => `/approve/${token}/photo/${id}`;

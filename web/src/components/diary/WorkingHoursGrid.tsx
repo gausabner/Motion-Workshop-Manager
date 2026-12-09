@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { saveWorkingDay } from "@/lib/diary/actions";
 import { minuteLabel } from "@/lib/diary/time";
 import { WEEKDAY_SHORT } from "@/components/diary/shared";
+import { TimePick } from "@/components/ui/time-pick";
 
 type Override = { membershipId: string; weekday: number; startMinute: number; endMinute: number };
 
@@ -94,11 +95,11 @@ export function WorkingHoursGrid({ tenant, mechanics, overrides, shop, canEdit }
                                                     ))}
                                                     {mode === "custom" && (
                                                         <div className="flex items-center gap-1">
-                                                            <input type="time" value={startAt} onChange={(e) => setStartAt(e.target.value)} className="h-7 w-[5.5rem] rounded border border-slate-300 px-1 text-xs" aria-label="Starts" />
-                                                            <input type="time" value={endAt} onChange={(e) => setEndAt(e.target.value)} className="h-7 w-[5.5rem] rounded border border-slate-300 px-1 text-xs" aria-label="Finishes" />
+                                                            <TimePick value={startAt} onValueChange={setStartAt} aria-label="Starts" className="h-7 w-[4.5rem] text-xs" />
+                                                            <TimePick value={endAt} onValueChange={setEndAt} aria-label="Finishes" className="h-7 w-[4.5rem] text-xs" />
                                                         </div>
                                                     )}
-                                                    {error && <p className="text-[11px] text-red-600">{error}</p>}
+                                                    {error && <p className="text-xs text-red-600">{error}</p>}
                                                     <div className="flex gap-1 pt-1">
                                                         <Button type="button" size="sm" className="h-6 px-2 text-xs bg-teal-700 hover:bg-teal-800" disabled={pending} onClick={save}>Save</Button>
                                                         <Button type="button" size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => setEditing(null)}>Cancel</Button>
@@ -121,7 +122,7 @@ export function WorkingHoursGrid({ tenant, mechanics, overrides, shop, canEdit }
                     </tbody>
                 </table>
             </div>
-            <p className="px-4 py-2 border-t text-[11px] text-slate-500">Grey follows the shop&rsquo;s hours and moves when they change. Green is set for that person.</p>
+            <p className="px-4 py-2 border-t text-xs text-slate-500">Grey follows the shop&rsquo;s hours and moves when they change. Green is set for that person.</p>
         </section>
     );
 }

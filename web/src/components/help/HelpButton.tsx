@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useRef, useState } from "react";
 import { HelpCircle } from "lucide-react";
+import { Tip } from "@/components/ui/tip";
 
 /**
  * The trigger, and only the trigger.
@@ -25,16 +26,8 @@ export function HelpButton({ className }: { className?: string } = {}) {
     const [open, setOpen] = useState(false);
     const trigger = useRef<HTMLButtonElement>(null);
 
-    /**
-     * Stable identity, because the drawer's focus trap keys its effect on
-     * this and a fresh callback each render would tear the trap down and
-     * re-run it, snatching focus mid-read.
-     *
-     * Returning focus happens here rather than inside the drawer because only
-     * the opener knows what opened it. Safari does not focus a button when it
-     * is clicked, so a panel reading document.activeElement on open finds
-     * <body> on an iPhone and has nothing to give back.
-     */
+    // Focus goes back to the button here: it is not the drawer's own trigger,
+    // and Safari does not focus a button when it is clicked.
     const close = useCallback(() => {
         setOpen(false);
         trigger.current?.focus();
@@ -42,16 +35,17 @@ export function HelpButton({ className }: { className?: string } = {}) {
 
     return (
         <>
-            <button
-                ref={trigger}
-                type="button"
-                onClick={() => { setMounted(true); setOpen(true); }}
-                aria-label="Help for this screen"
-                title="Help for this screen"
-                className={className ?? "relative hit-area flex h-8 w-8 items-center justify-center rounded-sm text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"}
-            >
-                <HelpCircle aria-hidden strokeWidth={1.75} className="h-[18px] w-[18px]" />
-            </button>
+            <Tip text="Help for this screen" side="bottom">
+                <button
+                    ref={trigger}
+                    type="button"
+                    onClick={() => { setMounted(true); setOpen(true); }}
+                    aria-label="Help for this screen"
+                    className={className ?? "relative hit-area flex h-8 w-8 items-center justify-center rounded-sm text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"}
+                >
+                    <HelpCircle aria-hidden strokeWidth={1.75} className="h-[18px] w-[18px]" />
+                </button>
+            </Tip>
             {mounted && <HelpDrawer open={open} onClose={close} />}
         </>
     );

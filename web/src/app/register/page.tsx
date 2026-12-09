@@ -1,4 +1,4 @@
-import { MotionLogo } from "@/components/brand/MotionLogo";
+import { AuthHeading, AuthShell } from "@/components/public/AuthShell";
 import { requestOrigin } from "@/lib/http/origin";
 import { RegisterForm } from "./RegisterForm";
 
@@ -10,13 +10,9 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
     // so a council's installation shows its host rather than ours.
     const host = new URL(await requestOrigin()).host;
     return (
-        <main className="min-h-svh bg-slate-100 flex items-center justify-center p-6">
-            <div className="w-full max-w-md bg-white border border-slate-200 rounded-lg shadow-sm p-8">
-                <MotionLogo className="h-7 w-auto text-slate-800 mb-6" />
-                <h1 className="text-xl font-semibold text-slate-800 mb-1">Register your workshop</h1>
-                <p className="text-sm text-slate-500 mb-6">You will be the owner of this workshop&apos;s account. You can invite your staff after registering.</p>
-                <RegisterForm host={host} initialPlan={plan} />
-            </div>
-        </main>
+        <AuthShell width="md">
+            <AuthHeading title="Register your workshop" sub="You will be the owner of this workshop's account. You can invite your staff after registering." />
+            <RegisterForm host={host} initialPlan={plan} />
+        </AuthShell>
     );
 }

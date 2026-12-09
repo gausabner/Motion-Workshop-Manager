@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { AlertTriangle, CheckCircle2, Clock, Download, Share2 } from "lucide-react";
 import { requireTenant } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
+import { AccessDenied } from "@/components/layout/AccessDenied";
 import { handoffSettings } from "@/lib/settings/schema";
 import { missingDays } from "@/lib/handoff/run";
 import { unconfirmed } from "@/lib/handoff/receipts";
@@ -11,6 +11,8 @@ import { resolveFolder } from "@/lib/handoff/destination";
 import { businessToday } from "@/lib/tenant/today";
 import { dateShort } from "@/lib/format";
 import { TERM, tabTitle } from "@/lib/copy/terms";
+import { Button } from "@/components/ui/button";
+import { DatePick } from "@/components/ui/date-pick";
 
 export const metadata = { title: tabTitle(TERM.accountingIntegration) };
 
@@ -32,7 +34,8 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
 export default async function HandoffPage({ params, searchParams }: { params: Promise<{ tenant: string }>; searchParams: Promise<{ sent?: string; why?: string }> }) {
     const [{ tenant: slug }, sp] = await Promise.all([params, searchParams]);
     const { db, tenant, membership } = await requireTenant(slug);
-    if (!can(membership, "settings:manage")) notFound();
+    if (!can(membership, "settings:manage"))
+        return <AccessDenied tenant={slug} group={membership.group} needs="manage the hand-off to your accounting system" />;
 
     const settings = handoffSettings(tenant.settings);
     const shape = settings.shape as LedgerShapeName;
@@ -107,15 +110,15 @@ export default async function HandoffPage({ params, searchParams }: { params: Pr
                 <h2 className="text-sm font-semibold text-slate-800">Send a day by hand</h2>
                 <p className="mt-1 text-xs text-slate-500">For the morning after a night it did not run. It writes exactly what the schedule would have written.</p>
                 <form action={`${base}/run`} method="post" className="mt-2 flex flex-wrap items-end gap-2 text-sm">
-                    <label className="space-y-1">
-                        <span className="block text-xs text-slate-500">Day</span>
-                        <input type="date" name="day" defaultValue={iso(yesterday)} className="h-9 rounded-md border border-slate-300 px-2" required />
-                    </label>
+                    <div className="space-y-1">
+                        <span className="block text-xs text-slate-600">Day</span>
+                        <DatePick name="day" defaultValue={iso(yesterday)} aria-label="Day" required className="w-40" />
+                    </div>
                     <label className="flex h-9 items-center gap-2 text-xs text-slate-600">
                         <input type="checkbox" name="force" value="1" className="h-4 w-4 rounded border-slate-300" />
                         Send again even if it already went
                     </label>
-                    <button type="submit" className="h-9 rounded-md border border-slate-300 px-3 hover:bg-slate-50">Send</button>
+                    <Button type="submit" variant="outline" className="h-9" data-agent-confirm="Sends the chosen day's figures to the accounting system">Send</Button>
                 </form>
             </section>
 
@@ -149,7 +152,7 @@ export default async function HandoffPage({ params, searchParams }: { params: Pr
                                                     : run.state === "DELIVERED" ? "Sent"
                                                         : run.state === "PENDING" ? "Started, never finished" : "Failed"}
                                             </span>
-                                            {run.error && <span className="block text-[11px] text-slate-500">{run.error}</span>}
+                                            {run.error && <span className="block text-xs text-slate-500">{run.error}</span>}
                                         </td>
                                         <td className="px-2 py-1.5 text-right tabular-nums text-slate-500">{run.rows ?? ""}</td>
                                         <td className="px-2 py-1.5 font-mono text-[11px] text-slate-500">{run.fileName ?? (run.rows === 0 ? "nothing to send" : "")}</td>

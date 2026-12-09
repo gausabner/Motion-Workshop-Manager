@@ -341,7 +341,7 @@ export function MechanicFloor({ tenant, who, name, minutesToday, running, mine, 
                         className={`${PRESS} mt-3 flex h-14 w-full items-center justify-center gap-2 rounded-sm bg-teal-700 text-lg font-semibold text-white active:bg-teal-800 disabled:opacity-60`}
                     >
                         <Play className="h-5 w-5" aria-hidden="true" />{busy === job.id ? "Starting…" : onTheClock ? "Switch to this job" : "Start"}
-                        <span className="sr-only">: {[job.jobNumber, job.vehicle?.plate, title].filter(Boolean).join(", ")}</span>
+                        <span className="sr-only"> {[job.jobNumber, job.vehicle?.plate, title].filter(Boolean).join(", ")}</span>
                     </button>
                 )}
             </li>
@@ -456,7 +456,7 @@ export function MechanicFloor({ tenant, who, name, minutesToday, running, mine, 
                             className={`${PRESS} mt-2 flex h-14 w-full items-center justify-center gap-2 rounded-sm bg-white text-lg font-semibold text-teal-800 active:bg-teal-50 disabled:opacity-60`}
                         >
                             <Pause className="h-5 w-5" aria-hidden="true" />{busy === "stop" ? "Stopping…" : "Stop"}
-                            {bar.job.jobNumber && <span className="sr-only">: {bar.job.jobNumber}</span>}
+                            {bar.job.jobNumber && <span className="sr-only"> {bar.job.jobNumber}</span>}
                         </button>
                     </div>
                 </div>

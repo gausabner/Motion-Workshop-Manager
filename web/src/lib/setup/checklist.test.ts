@@ -31,3 +31,13 @@ test("importing comes before inviting the team, and never holds a new workshop b
     assert.ok(keys.indexOf("import") < keys.indexOf("team"), "import must come before inviting staff");
     assert.equal(setupSteps(fresh, "/w").find((s) => s.key === "import")!.optional, true);
 });
+
+test("online booking is not offered: it was cancelled for this market", () => {
+    assert.equal(setupSteps(fresh, "/w").some((s) => s.key === "booking"), false);
+});
+
+test("an organisation is not asked for the bank details customers pay into", () => {
+    const keys = setupSteps(fresh, "/w", { organisation: true }).map((s) => s.key);
+    assert.equal(keys.includes("bank"), false);
+    assert.equal(setupSteps(fresh, "/w").some((s) => s.key === "bank"), true);
+});

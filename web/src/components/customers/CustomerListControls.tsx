@@ -4,7 +4,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
+import { Segmented } from "@/components/ui/segmented";
 
 export function CustomerListControls({ q, archived }: { q: string; archived: boolean }) {
     const router = useRouter();
@@ -23,10 +23,14 @@ export function CustomerListControls({ q, archived }: { q: string; archived: boo
 
     return (
         <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none sm:gap-3">
-            <label className="flex items-center bg-white rounded-full border border-slate-300 px-3 py-1 gap-2 shrink-0 shadow-sm cursor-pointer">
-                <Switch checked={!archived} onCheckedChange={(on) => push({ archived: !on })} className="data-[state=checked]:bg-teal-500 scale-75 origin-left" />
-                <span className="text-[10px] font-bold text-teal-700 uppercase tracking-wider mr-1">{archived ? "Archived" : "Active"}</span>
-            </label>
+            <Segmented
+                label="Show"
+                value={archived ? "archived" : "active"}
+                onValueChange={(v) => push({ archived: v === "archived" })}
+                options={[{ value: "active", label: "Active" }, { value: "archived", label: "Archived" }]}
+                className="shrink-0"
+                itemClassName="h-8 py-0 text-xs"
+            />
             <form
                 className="relative w-full min-w-0 sm:w-64"
                 onSubmit={(e) => { e.preventDefault(); push({ q: value }); }}

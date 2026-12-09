@@ -1,6 +1,7 @@
 import { CustomerList } from "@/components/customers/CustomerList";
 import { CustomerSheet } from "@/components/customers/CustomerSheet";
 import { requireTenant } from "@/lib/auth/session";
+import { can } from "@/lib/auth/permissions";
 import { getCustomer, listCustomers } from "@/lib/customers/queries";
 import { getCustomerAccount } from "@/lib/payments/queries";
 import { redactContact, redactContactAll } from "@/lib/auth/redact";
@@ -32,7 +33,7 @@ export default async function CustomersPage({ params, searchParams }: { params: 
     const rows = redactContactAll(data.rows, membership);
     return (
         <>
-            <CustomerList tenant={slug} data={{ ...data, rows }} q={q} archived={archived} />
+            <CustomerList tenant={slug} data={{ ...data, rows }} q={q} archived={archived} canExport={can(membership, "reports:view")} />
             {open && <CustomerSheet key={open.id} tenant={slug} customer={redactContact(open, membership)} account={account} currency={tenant.currency} />}
         </>
     );

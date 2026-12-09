@@ -10,6 +10,7 @@ import { setVehicleArchived } from "@/lib/vehicles/actions";
 import { dateShort, money } from "@/lib/format";
 import type { Metadata } from "next";
 import { tabTitle } from "@/lib/copy/terms";
+import { SaveStatus } from "@/components/ui/save-status";
 
 export async function generateMetadata({ params }: { params: Promise<{ tenant: string; id: string }> }): Promise<Metadata> {
     const { tenant: slug, id } = await params;
@@ -42,10 +43,10 @@ export default async function VehiclePage({ params, searchParams }: { params: Pr
                     </div>
                 </div>
                 <div className="flex items-center gap-2">
-                    {saved && <span className="text-sm text-teal-700">Saved</span>}
+                    <SaveStatus status={saved ? { ok: true, text: "Saved" } : null} />
                     <form action={archive}>
                         <Button type="submit" variant="outline" size="sm" className={vehicle.archivedAt ? "text-teal-700" : "text-slate-600"}>
-                            {vehicle.archivedAt ? <><ArchiveRestore className="w-4 h-4 mr-1" />Unarchive</> : <><Archive className="w-4 h-4 mr-1" />Archive</>}
+                            {vehicle.archivedAt ? <><ArchiveRestore className="w-4 h-4 mr-1" />Restore</> : <><Archive className="w-4 h-4 mr-1" />Archive</>}
                         </Button>
                     </form>
                 </div>

@@ -2,6 +2,8 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { Field as UiField, FieldLabel } from "@ui-sdk/react/field";
+import { Choice } from "@/components/ui/choice";
 import { initialActionState } from "@/lib/forms";
 import { adjustStockAction, recountAction } from "@/lib/products/actions";
 
@@ -42,14 +44,14 @@ export function StockPanel({ tenant, productId, onHand, minQty, tracked, canWrit
                                 <span className="block">Change by</span>
                                 <input name="quantity" inputMode="decimal" placeholder="e.g. 4 or -1" className="h-8 w-24 rounded-md border border-slate-300 px-2 text-sm tabular-nums" />
                             </label>
-                            <label className="space-y-1 text-xs text-slate-500">
-                                <span className="block">Because</span>
-                                <select name="kind" className="h-8 rounded-md border border-slate-300 bg-white px-2 text-sm">
-                                    <option value="ADJUSTMENT">Correction or write-off</option>
-                                    <option value="STOCKTAKE">Counted the shelf</option>
-                                    <option value="OPENING">Opening stock</option>
-                                </select>
-                            </label>
+                            <UiField className="space-y-1 text-xs text-slate-600">
+                                <FieldLabel className="block">Because</FieldLabel>
+                                <Choice
+                                    name="kind"
+                                    options={[{ value: "ADJUSTMENT", label: "Correction or write-off" }, { value: "STOCKTAKE", label: "Counted the shelf" }, { value: "OPENING", label: "Opening stock" }]}
+                                    className="w-auto"
+                                />
+                            </UiField>
                             <label className="flex-1 space-y-1 text-xs text-slate-500">
                                 <span className="block">Note</span>
                                 <input name="note" placeholder="e.g. delivery from Autoparts, invoice 4471" className="h-8 w-full min-w-48 rounded-md border border-slate-300 px-2 text-sm" />

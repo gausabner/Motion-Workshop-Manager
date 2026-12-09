@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ResetProgress } from "@/components/auth/ResetProgress";
+import { AuthHeading } from "@/components/public/AuthShell";
 import { requestResetAction, type ForgotState } from "@/app/forgot/actions";
+import { authButton, authField } from "@/components/public/auth-controls";
 
 export function ForgotForm() {
     const [state, action, pending] = useActionState<ForgotState, FormData>(requestResetAction, { sent: false, email: "" });
@@ -16,19 +18,17 @@ export function ForgotForm() {
         return (
             <>
                 <ResetProgress current="sent" />
-                <div className="mt-7 text-center">
-                    <span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-teal-50 text-teal-700">
-                        <MailCheck className="h-5 w-5" aria-hidden />
-                    </span>
-                    <h1 className="mt-4 text-[20px] font-semibold tracking-tight text-slate-900">Check your inbox</h1>
+                <div>
+                    <MailCheck className="mb-4 h-6 w-6 text-teal-700" aria-hidden />
+                    <AuthHeading title="Check your inbox" />
                     {/* Deliberately "if that address is on an account". Saying
                         "we have sent you an email" would confirm the address
                         exists, which is the one thing this form must not do. */}
-                    <p className="mt-2 text-[14px] leading-relaxed text-slate-600">
+                    <p className="mt-3 text-[15px] leading-relaxed text-slate-600">
                         If <span className="font-medium text-slate-900">{state.email}</span> is on a MOTION account, a link to set a new
                         password is on its way. It works once and expires in an hour.
                     </p>
-                    <p className="mt-4 text-[13px] leading-relaxed text-slate-500">
+                    <p className="mt-4 text-[13px] leading-relaxed text-slate-600">
                         Nothing after a few minutes? Check spam, then ask whoever set up your workshop — an owner can hand you a link
                         directly.
                     </p>
@@ -47,16 +47,13 @@ export function ForgotForm() {
     return (
         <>
             <ResetProgress current="ask" />
-            <h1 className="mt-7 text-[22px] font-semibold tracking-tight text-slate-900">Forgot your password</h1>
-            <p className="mb-6 mt-1 text-[14px] text-slate-500">
-                Your email address, and we will send a link to set a new one.
-            </p>
+            <AuthHeading title="Forgot your password" sub="Your email address, and we will send a link to set a new one." />
             <form action={action} className="space-y-4">
                 <div className="space-y-1.5">
                     <Label htmlFor="email">Email</Label>
-                    <Input id="email" name="email" type="email" autoComplete="email" required autoFocus className="h-11" />
+                    <Input id="email" name="email" type="email" autoComplete="email" required autoFocus className={authField} />
                 </div>
-                <Button type="submit" className="h-11 w-full bg-teal-700 text-[15px] hover:bg-teal-800" disabled={pending}>
+                <Button type="submit" className={authButton} disabled={pending}>
                     {pending ? "Sending…" : "Send the link"}
                 </Button>
             </form>

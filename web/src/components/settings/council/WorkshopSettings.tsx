@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Choice } from "@/components/ui/choice";
 import { addStaffAction, appointAction, archiveWorkshopAction, removeStaffAction, replaceAuthorityAction, replaceStaffAction, revokeAction, saveWorkshopAction } from "@/lib/requisitions/settings-actions";
 import { STAFF_ROLES, STAFF_ROLE_LABEL } from "@/lib/fleet/crew-rules";
 import { AppointedChip, ArchiveButton, Outcome, Panel, PersonSelect, field, useAction, type Appointment, type Person } from "@/components/settings/council/shared";
@@ -49,10 +50,7 @@ export function WorkshopSettings({ tenant, workshops, units, foremen, staff, peo
                 <form action={appoint} className="flex flex-wrap items-center gap-2 border-t border-slate-200 px-4 py-3">
                     <input type="hidden" name="kind" value="FOREMAN" />
                     <span className="text-xs text-slate-500">Foreman for</span>
-                    <select name="workshopId" required defaultValue="" aria-label="Workshop" className={`${field} min-w-0`}>
-                        <option value="" disabled>Workshop or bay</option>
-                        {open.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-                    </select>
+                    <Choice name="workshopId" required placeholder="Workshop or bay" aria-label="Workshop" options={open.map((w) => ({ value: w.id, label: w.name }))} className="w-auto min-w-0" />
                     <PersonSelect people={people} label="Person" />
                     <label className="inline-flex items-center gap-1.5 text-xs text-slate-700"><input type="checkbox" name="deputy" className="accent-teal-700" />Deputy</label>
                     <Button type="submit" size="sm" variant="outline" className="h-8" disabled={appointing}>{appointing ? "Appointing…" : "Appoint"}</Button>
@@ -62,14 +60,9 @@ export function WorkshopSettings({ tenant, workshops, units, foremen, staff, peo
             {staffed.length > 0 && (
                 <form action={addStaff} className="flex flex-wrap items-center gap-2 border-t border-slate-200 px-4 py-3">
                     <span id="add-staff-to" className="text-xs text-slate-500">Add to the staff of</span>
-                    <select name="workshopId" required defaultValue="" aria-labelledby="add-staff-to" className={`${field} min-w-0 max-w-full`}>
-                        <option value="" disabled>Workshop or bay</option>
-                        {staffed.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-                    </select>
+                    <Choice name="workshopId" required placeholder="Workshop or bay" aria-labelledby="add-staff-to" options={staffed.map((w) => ({ value: w.id, label: w.name }))} className="w-auto min-w-0 max-w-full" />
                     <PersonSelect people={people} label="Person" />
-                    <select name="role" required defaultValue="MECHANIC" aria-label="Works as" className={field}>
-                        {STAFF_ROLES.map((r) => <option key={r} value={r}>{STAFF_ROLE_LABEL[r]}</option>)}
-                    </select>
+                    <Choice name="role" required defaultValue="MECHANIC" aria-label="Works as" options={STAFF_ROLES.map((r) => ({ value: r, label: STAFF_ROLE_LABEL[r] }))} className="w-auto" />
                     <Button type="submit" size="sm" variant="outline" className="h-8" disabled={addingStaff}>{addingStaff ? "Adding…" : "Add"}</Button>
                     <div className="w-full"><Outcome state={added} /></div>
                 </form>
@@ -89,13 +82,8 @@ function WorkshopLine({ tenant, workshop, units, foremen, staff, people, onDone 
         <li className={`space-y-2 px-4 py-3 ${archived ? "opacity-60" : ""}`}>
             <form action={action} className="grid grid-cols-12 items-center gap-2">
                 <input name="name" defaultValue={workshop?.name} required placeholder="e.g. Heavy duty vehicles" aria-label="Name" disabled={archived} className={`${field} col-span-12 font-medium sm:col-span-4`} />
-                <select name="kind" defaultValue={workshop?.kind ?? "WORKSHOP"} aria-label="Kind" disabled={archived} className={`${field} col-span-5 sm:col-span-2`}>
-                    {KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
-                </select>
-                <select name="orgUnitId" defaultValue={workshop?.orgUnitId ?? ""} required aria-label="Run by" disabled={archived} className={`${field} col-span-7 min-w-0 sm:col-span-4`}>
-                    <option value="" disabled>Run by</option>
-                    {units.map((u) => <option key={u.id} value={u.id}>{u.label}</option>)}
-                </select>
+                <Choice name="kind" defaultValue={workshop?.kind ?? "WORKSHOP"} aria-label="Kind" disabled={archived} options={KINDS} className="col-span-5 w-auto sm:col-span-2" />
+                <Choice name="orgUnitId" defaultValue={workshop?.orgUnitId} required placeholder="Run by" aria-label="Run by" disabled={archived} options={units.map((u) => ({ value: u.id, label: u.label }))} className="col-span-7 w-auto min-w-0 sm:col-span-4" />
                 <span className="col-span-12 flex items-center justify-end gap-3 sm:col-span-2">
                     {!archived && <Button type="submit" size="sm" variant="outline" className="h-7" disabled={saving}>{saving ? "…" : workshop ? "Save" : "Add"}</Button>}
                     {workshop && <ArchiveButton archived={archived} label={workshop.name} onToggle={(a) => archiveWorkshopAction(tenant, workshop.id, a)} />}

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { MotionLockup } from "@/components/brand/MotionLogo";
 import { requirePlatformStaff } from "@/lib/admin/platform";
 import { logoutAction } from "@/lib/auth/actions";
+import { ConfirmProvider } from "@/components/ui/confirm";
 
 // No title. A title set here is sent before the staff check below rejects a
 // visitor, so a signed-in non-staff user saw "Admin" in the tab for a moment
@@ -48,7 +49,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
                     </div>
                 </div>
             </header>
-            <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
+            <main className="mx-auto max-w-6xl px-4 py-8">
+                <ConfirmProvider>{children}</ConfirmProvider>
+            </main>
         </div>
     );
 }
