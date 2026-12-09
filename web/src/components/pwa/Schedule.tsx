@@ -87,7 +87,7 @@ export function Schedule({
                     </DrawerClose>
                 </div>
 
-                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
                     <Calendar
                         value={day}
                         onValueChange={(next) => typeof next === "string" && pick(next)}

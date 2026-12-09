@@ -51,7 +51,7 @@ export function Sidebar({ tenant, workshopName, group, sites, features }: ShellP
                 </Link>
             </div>
             <SiteSwitcher current={tenant} sites={sites.length > 0 ? sites : [{ slug: tenant, name: workshopName }]} />
-            <div className="flex-1 overflow-auto py-1">
+            <div className="relative flex-1 overflow-auto py-1">
                 <SidebarNav
                     base={base}
                     {...navAccess(group)}
@@ -116,7 +116,8 @@ export function DashboardLayout({ children, ...shell }: ShellProps & { children:
                     whole app coming loose. The bottom padding clears the tab
                     bar and the home indicator, so the last row of a long list
                     is reachable rather than sitting under the navigation. */}
-                <main id="main" tabIndex={-1} className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-4 outline-none sm:p-6">
+                {/* Relative, so hidden fields and sr-only labels stay inside this scroller instead of stretching the page under it. */}
+                <main id="main" tabIndex={-1} className="relative flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-4 outline-none sm:p-6">
                     {children}
                 </main>
             </div>

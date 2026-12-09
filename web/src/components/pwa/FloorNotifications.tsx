@@ -104,7 +104,7 @@ export function FloorNotifications({ tenant, unread: initialUnread, onOpenJob }:
                         </DrawerClose>
                     </div>
                 </div>
-                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom,0px)]">
+                <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom,0px)]">
                     {failed && !notes && (
                         <p className="mx-4 mb-4 flex items-start gap-2 border border-slate-300 px-3 py-3 text-base text-slate-800">
                             <CloudOff className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />Notifications need a signal. Try again when you have one.

@@ -149,7 +149,7 @@ export function JobSheet({
                             ))}
                         </SegmentedControl>
 
-                        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 pt-3">
+                        <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 pt-3">
                             {view === "work" && (
                                 data.lines.length ? (
                                     <ul className="divide-y divide-slate-100 border-y border-slate-100">
