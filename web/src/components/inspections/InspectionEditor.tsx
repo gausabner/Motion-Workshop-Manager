@@ -1,5 +1,6 @@
 "use client";
 
+import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,7 +11,7 @@ import { addApproved, decideForCustomer, finaliseInspection, removeFindingPhoto,
 import { estimates, rag, type Rag } from "@/lib/inspections/rules";
 import type { InspectionRecord } from "@/lib/inspections/queries";
 import type { ItemPatch } from "@/lib/inspections/service";
-import { money } from "@/lib/format";
+import { money, momentIn } from "@/lib/format";
 
 type Item = InspectionRecord["items"][number];
 
@@ -128,7 +129,7 @@ export function InspectionEditor({ tenant, inspection, canSend }: { tenant: stri
             {inspection.customerComments && (
                 <p className="rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"><span className="text-xs font-semibold uppercase tracking-wider text-slate-500">The customer wrote</span><br />&ldquo;{inspection.customerComments}&rdquo;</p>
             )}
-            {inspection.customerViewedAt && <p className="text-xs text-teal-700">Opened by the customer {new Date(inspection.customerViewedAt).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Windhoek" })}</p>}
+            {inspection.customerViewedAt && <p className="text-xs text-teal-700">Opened by the customer {momentIn(inspection.customerViewedAt, "Africa/Windhoek")}</p>}
 
             {groups.map((group) => (
                 <section key={group} className="space-y-2">
@@ -140,17 +141,25 @@ export function InspectionEditor({ tenant, inspection, canSend }: { tenant: stri
                             <article key={item.id} className={`rounded-lg border-2 p-3 ${RAG_STYLE[r]}`}>
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                     <p className="font-medium text-slate-800">{item.description}</p>
-                                    <div className="flex overflow-hidden rounded-md border border-slate-300 text-xs font-semibold" role="radiogroup" aria-label={`${item.description} condition`}>
+                                    <SegmentedControl
+                                        aria-label={`${item.description} condition`}
+                                        value={r === "unchecked" ? null : r}
+                                        onValueChange={(next) => next && setRag(item, next as "green" | "amber" | "red")}
+                                        disabled={!editable}
+                                        className="flex border border-[var(--motion-field-edge)] text-xs font-semibold"
+                                    >
                                         {(["green", "amber", "red"] as const).map((value) => (
-                                            <button
-                                                key={value} type="button" role="radio" aria-checked={r === value} disabled={!editable}
-                                                onClick={() => setRag(item, r === value ? "unchecked" : value)}
-                                                className={`min-h-10 px-3 capitalize ${r === value ? (value === "red" ? "bg-red-600 text-white" : value === "amber" ? "bg-amber-500 text-white" : "bg-teal-700 text-white") : "bg-white text-slate-500"} disabled:cursor-default`}
+                                            <SegmentedControlItem
+                                                key={value}
+                                                value={value}
+                                                // Pressing the chosen condition again takes it back to unchecked.
+                                                onClick={() => { if (editable && r === value) setRag(item, "unchecked"); }}
+                                                className={`min-h-10 border-r border-[var(--motion-field-edge)] px-3 text-slate-700 last:border-r-0 data-disabled:cursor-default ${value === "red" ? "data-checked:bg-red-700 data-checked:text-white" : value === "amber" ? "data-checked:bg-amber-400 data-checked:text-slate-900" : "data-checked:bg-teal-700 data-checked:text-white"}`}
                                             >
                                                 {value === "green" ? "OK" : value === "amber" ? "Soon" : "Urgent"}
-                                            </button>
+                                            </SegmentedControlItem>
                                         ))}
-                                    </div>
+                                    </SegmentedControl>
                                 </div>
 
                                 {item.inputLabels.length > 0 && (
@@ -197,7 +206,12 @@ export function InspectionEditor({ tenant, inspection, canSend }: { tenant: stri
                                             <span className="text-xs text-teal-700">On the job card</span>
                                         ) : inspection.state !== "FINALISED" && (
                                             <span className="ml-auto flex gap-1">
-                                                <Button type="button" size="sm" variant="outline" className="h-8" disabled={busy} onClick={() => act(() => decideForCustomer(tenant, inspection.id, item.id, "approve"))}>Approve by phone</Button>
+                                                <Button
+                                                    type="button" size="sm" variant="outline" className="h-8" disabled={busy} onClick={() => act(() => decideForCustomer(tenant, inspection.id, item.id, "approve"))}
+                                                    data-agent-confirm="Records, in your name, that the customer approved this work by phone"
+                                                >
+                                                    Approve by phone
+                                                </Button>
                                                 <Button type="button" size="sm" variant="ghost" className="h-8" disabled={busy} onClick={() => act(() => decideForCustomer(tenant, inspection.id, item.id, "decline"))}>Declined</Button>
                                                 {answered(item) && <Button type="button" size="sm" variant="ghost" className="h-8 text-slate-500" disabled={busy} onClick={() => act(() => decideForCustomer(tenant, inspection.id, item.id, "clear"))}>Undo</Button>}
                                             </span>

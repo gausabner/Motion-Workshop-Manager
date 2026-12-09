@@ -7,7 +7,7 @@ export function ArchiveCustomerButton({ tenant, id, archived }: { tenant: string
     return (
         <form action={action}>
             <Button type="submit" variant="outline" size="sm" className={archived ? "text-teal-700" : "text-slate-600"}>
-                {archived ? <><ArchiveRestore className="w-4 h-4 mr-1" />Unarchive</> : <><Archive className="w-4 h-4 mr-1" />Archive</>}
+                {archived ? <><ArchiveRestore className="w-4 h-4 mr-1" />Restore</> : <><Archive className="w-4 h-4 mr-1" />Archive</>}
             </Button>
         </form>
     );

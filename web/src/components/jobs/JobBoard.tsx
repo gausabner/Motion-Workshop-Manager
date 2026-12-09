@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { Clock, ListOrdered } from "lucide-react";
+import { Clock, GripVertical, ListOrdered } from "lucide-react";
+import { createParts } from "@ui-sdk/react/primitive";
 import type { JobStatus } from "@prisma/client";
 import { Button } from "@/components/ui/button";
-import { fieldClass } from "@/components/ui/input";
+import { Choice } from "@/components/ui/choice";
+import { jobBoard } from "@/components/jobs/board";
 import { setJobStatus } from "@/lib/documents/actions";
 import { BOARD_COLUMNS, JOB_STATUS_LABELS } from "@/lib/documents/types";
 import { blockStatus } from "@/components/diary/shared";
@@ -13,40 +15,74 @@ import { money } from "@/lib/format";
 import type { getJobBoard } from "@/lib/documents/queries";
 
 type Job = Awaited<ReturnType<typeof getJobBoard>>[number];
+type Lists = Record<string, string[]>;
+
+const { Root: BoardRoot, Column: BoardColumn, Card: BoardCard, Grip: BoardGrip } = createParts(jobBoard, { root: "div", column: "ul", card: "li", grip: "span" });
 
 const fullName = (p: { firstName: string; lastName: string }) => `${p.firstName} ${p.lastName}`.trim();
 const initials = (name: string) => name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase();
+const columnsOf = (jobs: Job[]): Lists => Object.fromEntries(BOARD_COLUMNS.map((c) => [c, jobs.filter((j) => j.jobStatus === c).map((j) => j.id)]));
+const moved = (lists: Lists, id: string, to: string): Lists =>
+    Object.fromEntries(Object.entries(lists).map(([column, ids]) => [column, column === to ? [id, ...ids.filter((x) => x !== id)] : ids.filter((x) => x !== id)]));
+const columnOrder = () => [...BOARD_COLUMNS];
+const columnLabel = (column: string) => JOB_STATUS_LABELS[column as JobStatus];
 
 /**
  * Open job cards by status. Each column says its status the way the diary
- * does, an icon and its words, and nothing is told by a tint alone. Moving a
- * job is a choice and then Move: a select that moved the job on every arrow
+ * does, an icon and its words, and nothing is told by a tint alone. A card
+ * moves by keyboard (Space, then Left or Right, then Space), by its grip, or
+ * by choosing a status and Move: a select that moved the job on every arrow
  * key (which Windows does) sent it to the wrong column and lost its place.
  */
 export function JobBoard({ tenant, jobs, showCost }: { tenant: string; jobs: Job[]; showCost: boolean }) {
     const [pending, start] = useTransition();
     const [said, setSaid] = useState("");
+    const [lists, setLists] = useState(() => columnsOf(jobs));
+    const [seen, setSeen] = useState(jobs);
+    if (jobs !== seen) {
+        setSeen(jobs);
+        setLists(columnsOf(jobs));
+    }
+    const byId = new Map(jobs.map((j) => [j.id, j]));
+    const name = (job: Job) => job.jobNumber ?? (job.customer ? fullName(job.customer) : "the job");
 
-    function move(job: Job, status: JobStatus) {
+    function move(job: Job, status: JobStatus, next = moved(lists, job.id, status)) {
+        const before = lists;
+        setLists(next);
         start(async () => {
-            await setJobStatus(tenant, job.id, status);
-            setSaid(`Moved ${job.jobNumber ?? "the job"} to ${JOB_STATUS_LABELS[status]}.`);
+            try {
+                await setJobStatus(tenant, job.id, status);
+                setSaid(`Moved ${name(job)} to ${JOB_STATUS_LABELS[status]}.`);
+            } catch {
+                setLists(before);
+                setSaid(`${name(job)} was not moved. Try again, or open the job card.`);
+            }
         });
     }
 
-    // Focusable and named, so the columns past the edge of the screen can be
-    // scrolled to with the arrow keys and a screen reader says what this is.
     return (
         <>
             <p role="status" className="sr-only">{said}</p>
-            <div
-                role="region"
+            <p id="job-board-how" className="sr-only">Space picks a card up. Left and Right change its column, Space puts it down, Escape puts it back.</p>
+            {/* Focusable and named, so the columns past the edge of the screen can be
+                scrolled to with the arrow keys and a screen reader says what this is.
+                Relative, or the sr-only labels in far columns escape the scroller and widen the page on a phone. */}
+            <BoardRoot
+                lists={lists}
+                onListsChange={(next, details) => {
+                    const job = details.key ? byId.get(details.key) : undefined;
+                    if (job && details.to && details.to !== details.from) move(job, details.to as JobStatus, next);
+                    else setLists(next);
+                }}
+                order={columnOrder}
+                itemLabel={(id) => { const job = byId.get(id); return job ? name(job) : undefined; }}
+                listLabel={columnLabel}
                 aria-label="Job board"
                 tabIndex={0}
-                className={`flex h-[calc(100vh-190px)] snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth pb-4 md:snap-none ${pending ? "opacity-70" : ""}`}
+                className={`relative flex h-[calc(100vh-190px)] snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth pb-4 md:snap-none ${pending ? "opacity-70" : ""}`}
             >
-                {BOARD_COLUMNS.map((column) => {
-                    const columnJobs = jobs.filter((j) => j.jobStatus === column);
+                {({ lists: shown }) => BOARD_COLUMNS.map((column) => {
+                    const columnJobs = (shown[column] ?? []).map((id) => byId.get(id)).filter((j): j is Job => Boolean(j));
                     const status = blockStatus(column);
                     const value = columnJobs.reduce((s, j) => s + j.total, 0);
                     return (
@@ -64,16 +100,16 @@ export function JobBoard({ tenant, jobs, showCost }: { tenant: string; jobs: Job
                                 </div>
                             </div>
 
-                            <ul className="flex-1 space-y-2 overflow-y-auto p-2">
+                            <BoardColumn value={column} aria-labelledby={`column-${column}`} className="flex-1 space-y-2 overflow-y-auto p-2 data-target:bg-slate-100">
                                 {columnJobs.map((job) => (
                                     <JobCard key={job.id} tenant={tenant} job={job} column={column} onMove={move} />
                                 ))}
-                                {columnJobs.length === 0 && <li className="px-1 py-3 text-xs text-slate-500">No jobs here.</li>}
-                            </ul>
+                                {columnJobs.length === 0 && <li className="px-1 py-3 text-xs text-slate-600">No jobs here.</li>}
+                            </BoardColumn>
                         </section>
                     );
                 })}
-            </div>
+            </BoardRoot>
         </>
     );
 }
@@ -84,8 +120,16 @@ function JobCard({ tenant, job, column, onMove }: { tenant: string; job: Job; co
     const who = job.customer ? fullName(job.customer) : "Cash sale";
     const mechanic = job.mechanic ? fullName(job.mechanic.user) : null;
     return (
-        <li className="border border-slate-200 bg-white transition-colors duration-150 hover:border-[var(--motion-field-edge)]">
-            <Link href={`/${tenant}/dashboard/documents/${job.id}`} className="block p-3">
+        <BoardCard
+            value={job.id}
+            aria-label={`${job.jobNumber ?? "Job"}, ${who}${job.vehicle ? `, ${job.vehicle.plate}` : ""}`}
+            aria-describedby="job-board-how"
+            className="relative border border-slate-200 bg-white outline-none transition-[border-color,box-shadow] duration-150 hover:border-[var(--motion-field-edge)] focus-visible:border-teal-700 focus-visible:shadow-[inset_0_0_0_1px_var(--color-teal-700)] data-moving:border-teal-700 data-moving:shadow-[0_0_0_2px_var(--color-teal-700)] data-dragging:border-dashed data-dragging:border-teal-700 data-dragging:opacity-60"
+        >
+            <BoardGrip value={job.id} className="absolute inset-y-0 left-0 flex w-3 cursor-grab touch-none items-center justify-center text-slate-500 hover:bg-slate-100 active:cursor-grabbing">
+                <GripVertical className="h-3 w-3" aria-hidden />
+            </BoardGrip>
+            <Link href={`/${tenant}/dashboard/documents/${job.id}`} draggable={false} className="block p-3 pl-4">
                 <span className="flex items-start justify-between gap-2">
                     <span className="min-w-0">
                         <span className="block truncate text-sm font-semibold leading-tight text-slate-900">{who}</span>
@@ -102,7 +146,7 @@ function JobCard({ tenant, job, column, onMove }: { tenant: string; job: Job; co
                         {job.total > 0 && <span className="font-medium tabular-nums text-slate-800">{money(job.total)}</span>}
                     </span>
                     {mechanic ? (
-                        <span className="flex items-center gap-1" title={mechanic}>
+                        <span className="flex items-center gap-1">
                             <span aria-hidden="true" className="grid h-6 w-6 place-items-center rounded-full border border-slate-300 bg-white text-[10px] font-semibold text-slate-800">{initials(mechanic)}</span>
                             <span className="sr-only">{mechanic}</span>
                         </span>
@@ -111,19 +155,18 @@ function JobCard({ tenant, job, column, onMove }: { tenant: string; job: Job; co
                     )}
                 </span>
             </Link>
-            <div className="flex items-center gap-1.5 border-t border-slate-100 px-3 py-1.5">
-                <select
+            <div className="flex items-center gap-1.5 border-t border-slate-100 py-1.5 pl-4 pr-3">
+                <Choice
                     aria-label={`Status for ${job.jobNumber ?? who}`}
                     value={target}
-                    onChange={(e) => setTarget(e.target.value as JobStatus)}
-                    className={`${fieldClass} h-7 min-w-0 flex-1 px-1 text-xs`}
-                >
-                    {BOARD_COLUMNS.map((s) => <option key={s} value={s}>{JOB_STATUS_LABELS[s]}</option>)}
-                </select>
+                    onValueChange={(next) => setTarget(next as JobStatus)}
+                    options={BOARD_COLUMNS.map((s) => ({ value: s, label: JOB_STATUS_LABELS[s] }))}
+                    className="h-7 min-w-0 flex-1 px-1.5 text-xs"
+                />
                 <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={target === current} onClick={() => onMove(job, target)}>
                     Move<span className="sr-only"> {job.jobNumber ?? who}</span>
                 </Button>
             </div>
-        </li>
+        </BoardCard>
     );
 }

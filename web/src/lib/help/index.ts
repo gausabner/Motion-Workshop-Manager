@@ -49,9 +49,12 @@ export const topicBySlug = (slug: string): Topic | undefined => TOPICS.find((t) 
 export function topicsForPath(path: string): Topic[] {
     const scored = TOPICS
         .map((topic) => {
+            // A screen that ends the path is the page itself, and beats a longer one
+            // that is only part of it: a customer's statement is about what they owe,
+            // not about the customers list it sits under.
             const best = (topic.screens ?? [])
                 .filter((screen) => path.includes(screen))
-                .reduce((longest, screen) => Math.max(longest, screen.length), 0);
+                .reduce((longest, screen) => Math.max(longest, screen.length + (path.endsWith(screen) ? 1000 : 0)), 0);
             return { topic, best };
         })
         .filter((s) => s.best > 0)

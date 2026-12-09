@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ClipboardCheck, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Choice } from "@/components/ui/choice";
 import { startInspectionWith } from "@/lib/inspections/actions";
 import type { inspectionsForDocument } from "@/lib/inspections/queries";
 
@@ -11,15 +12,13 @@ export function InspectionsPanel({ tenant, documentId, rows, canStart, templates
 }) {
     return (
         <section className="border border-slate-200 rounded-sm bg-white">
-            <div className="flex items-center justify-between px-4 py-2 border-b bg-slate-50">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b bg-slate-50">
                 <h3 className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500"><ClipboardCheck className="w-3.5 h-3.5" />Inspections</h3>
                 {canStart && (
-                    <form action={startInspectionWith.bind(null, tenant, documentId)} className="flex items-center gap-1.5">
+                    <form action={startInspectionWith.bind(null, tenant, documentId)} className="flex min-w-0 flex-wrap items-center gap-1.5">
                         {/* One template needs no question; several get a choice, the first as the default. */}
                         {templates.length > 1 && (
-                            <select name="templateId" defaultValue={templates[0].id} aria-label="Template" className="h-7 max-w-48 rounded-md border border-slate-300 bg-white px-1.5 text-xs">
-                                {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                            </select>
+                            <Choice name="templateId" defaultValue={templates[0].id} aria-label="Template" options={templates.map((t) => ({ value: t.id, label: t.name }))} className="h-7 w-auto min-w-0 max-w-48 text-xs" />
                         )}
                         <Button type="submit" size="sm" variant="outline" className="h-7"><Plus className="w-3.5 h-3.5 mr-1" />Start inspection</Button>
                     </form>

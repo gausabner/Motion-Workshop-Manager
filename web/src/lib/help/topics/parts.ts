@@ -53,7 +53,7 @@ export const partsTopics: Topic[] = [
         title: "Ordering parts from suppliers",
         question: "How do I order parts and record what the supplier delivered?",
         answer: "Raise a purchase order to the supplier, then enter their invoice when the parts arrive. Processing the supplier invoice brings the parts into stock, and what you owe appears under Creditors.",
-        screens: ["/dashboard/purchasing", "/dashboard/suppliers"],
+        screens: ["/dashboard/purchasing", "/dashboard/suppliers", "/dashboard/reports/payables"],
         plan: "full",
         blocks: [
             { kind: "h", text: "The steps" },

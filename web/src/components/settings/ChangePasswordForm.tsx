@@ -39,7 +39,7 @@ export function ChangePasswordForm({ tenant, forced, name }: { tenant: string; f
             <label className="block space-y-1 text-xs font-medium text-slate-600">
                 <span>New password</span>
                 <input name="password" type="password" autoComplete="new-password" minLength={8} required className={field} />
-                <span className="block text-[11px] font-normal text-slate-500">At least 8 characters.</span>
+                <span className="block text-xs font-normal text-slate-500">At least 8 characters.</span>
             </label>
 
             <label className="block space-y-1 text-xs font-medium text-slate-600">
@@ -55,7 +55,7 @@ export function ChangePasswordForm({ tenant, forced, name }: { tenant: string; f
                 {pending ? "Saving…" : "Save and sign in again"}
             </Button>
 
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs text-slate-500">
                 You will be signed out everywhere else, so anyone still signed in as you is signed out too.
             </p>
         </form>

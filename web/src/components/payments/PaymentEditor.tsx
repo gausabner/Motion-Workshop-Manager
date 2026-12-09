@@ -4,7 +4,8 @@ import { useActionState, useMemo, useRef, useState, useTransition } from "react"
 import { Ban, CheckCircle2, Plus, Save, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/input";
-import { TextField } from "@/components/forms/fields";
+import { Choice } from "@/components/ui/choice";
+import { DateField, TextField } from "@/components/forms/fields";
 import { CustomerPicker } from "@/components/forms/CustomerPicker";
 import { AllocationGrid } from "@/components/payments/AllocationGrid";
 import { TenderProof, type Proof } from "@/components/payments/TenderProof";
@@ -116,7 +117,12 @@ export function PaymentEditor({ tenant, payment, methods, openItems: initialItem
                 {!readOnly && (
                     <div className="flex flex-wrap items-center gap-2">
                         <form action={processPayment.bind(null, tenant, payment.id)}>
-                            <Button type="submit" size="sm" className="bg-slate-800 hover:bg-slate-900" disabled={!canPost} title={dirty ? "Save your changes first" : (problem ?? undefined)}>
+                            <Button
+                                type="submit" size="sm" className="bg-slate-800 hover:bg-slate-900" disabled={!canPost} title={dirty ? "Save your changes first" : (problem ?? undefined)}
+                                data-agent-confirm={isRefund
+                                    ? `Pays ${money(Math.abs(tendered))} back to ${customer?.label ?? "the customer"}, and takes it off their account`
+                                    : `Posts a receipt of ${money(Math.abs(tendered))} from ${customer?.label ?? "the customer"} to their account`}
+                            >
                                 <CheckCircle2 className="w-4 h-4 mr-1" />{isRefund ? "Pay refund" : "Post receipt"}
                             </Button>
                         </form>
@@ -157,7 +163,7 @@ export function PaymentEditor({ tenant, payment, methods, openItems: initialItem
                             error={errors?.customerId?.[0]}
                             className="lg:col-span-2"
                         />
-                        <TextField label="Date" name="postDate" type="date" value={postDate} disabled={readOnly} onChange={(e) => touch(setPostDate)(e.target.value)} errors={errors} />
+                        <DateField label="Date" name="postDate" value={postDate} disabled={readOnly} onValueChange={(iso) => touch(setPostDate)(iso)} errors={errors} />
                         <TextField label="Note" name="note" errors={errors} value={note} disabled={readOnly} onChange={(e) => touch(setNote)(e.target.value)} />
                     </div>
                 </section>
@@ -196,13 +202,12 @@ export function PaymentEditor({ tenant, payment, methods, openItems: initialItem
                             return (
                             <div key={t.key} className="px-4 py-2">
                                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                                    <select
+                                    <Choice
                                         aria-label={`Payment method${line}`} value={t.methodId} disabled={readOnly}
-                                        onChange={(e) => setTender(t.key, { methodId: e.target.value, received: null })}
-                                        className={`sm:col-span-3 h-8 ${fieldClass} px-2 text-sm`}
-                                    >
-                                        {methods.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-                                    </select>
+                                        onValueChange={(methodId) => setTender(t.key, { methodId, received: null })}
+                                        options={methods.map((m) => ({ value: m.id, label: m.name }))}
+                                        className="w-auto sm:col-span-3"
+                                    />
                                     {takesChange ? (
                                         <div className="sm:col-span-6 flex items-center gap-2">
                                             <input

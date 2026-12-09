@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import { Scissors } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Segmented } from "@/components/ui/segmented";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, type DialogControl } from "@/components/ui/dialog";
 import { CustomerPicker } from "@/components/forms/CustomerPicker";
 import type { PickerHit } from "@/lib/search/types";
 import { splitByExcess, splitPreview, type SplitLine } from "@/lib/documents/split";
@@ -15,8 +16,10 @@ import { money } from "@/lib/format";
  * insurer pays the repair less the excess, and the customer pays the excess,
  * and the two invoices still add up to the job.
  */
-export function SplitDialog({ tenant, documentId, lines, total, currency, disabled = false, inMenu = false }: { tenant: string; documentId: string; lines: SplitLine[]; total: number; currency: string; disabled?: boolean; inMenu?: boolean }) {
-    const [open, setOpen] = useState(false);
+export function SplitDialog({ tenant, documentId, lines, total, currency, disabled = false, control }: { tenant: string; documentId: string; lines: SplitLine[]; total: number; currency: string; disabled?: boolean; control?: DialogControl }) {
+    const [ownOpen, setOwnOpen] = useState(false);
+    const open = control?.open ?? ownOpen;
+    const setOpen = control?.onOpenChange ?? setOwnOpen;
     const [mode, setMode] = useState<"excess" | "lines">("excess");
     const [payer, setPayer] = useState<PickerHit | null>(null);
     const [excess, setExcess] = useState("");
@@ -31,8 +34,10 @@ export function SplitDialog({ tenant, documentId, lines, total, currency, disabl
     return (
         <>
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogTrigger disabled={disabled} focusableWhenDisabled render={inMenu ? <Button type="button" size="sm" variant="ghost" className="w-full justify-start" /> : <Button type="button" size="sm" variant="outline" />}><Scissors className="mr-1 h-4 w-4" aria-hidden="true" />Split</DialogTrigger>
-                <DialogContent className="sm:max-w-xl">
+                {!control && (
+                    <DialogTrigger disabled={disabled} focusableWhenDisabled render={<Button type="button" size="sm" variant="outline" />}><Scissors className="mr-1 h-4 w-4" aria-hidden="true" />Split</DialogTrigger>
+                )}
+                <DialogContent className="sm:max-w-xl" finalFocus={control?.finalFocus}>
                     <DialogHeader>
                         <DialogTitle>Split this job between two payers</DialogTitle>
                         <DialogDescription>
@@ -41,11 +46,13 @@ export function SplitDialog({ tenant, documentId, lines, total, currency, disabl
                     </DialogHeader>
 
                     <div className="space-y-4">
-                        <div className="flex overflow-hidden rounded-md border border-slate-300 text-sm">
-                            {([["excess", "An insurer pays, less an excess"], ["lines", "Pick the lines they pay"]] as const).map(([value, label]) => (
-                                <button key={value} type="button" onClick={() => setMode(value)} className={`flex-1 px-3 py-2 ${mode === value ? "bg-teal-700 text-white" : "bg-white text-slate-600"}`}>{label}</button>
-                            ))}
-                        </div>
+                        <Segmented
+                            label="How to split"
+                            value={mode}
+                            onValueChange={setMode}
+                            options={[{ value: "excess", label: "An insurer pays, less an excess" }, { value: "lines", label: "Pick the lines they pay" }]}
+                            className="flex w-full"
+                        />
 
                         <CustomerPicker tenant={tenant} label="Bill the other half to" value={payer} onChange={setPayer} name="splitCustomerId" />
 

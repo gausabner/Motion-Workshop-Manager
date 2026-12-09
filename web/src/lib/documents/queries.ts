@@ -35,6 +35,7 @@ function balances(total: number, allocations: { amount: Decimalish }[]) {
 
 export type DocumentListParams = {
     types?: DocumentType[];
+    customerId?: string;
     state?: "DRAFT" | "PROCESSED" | "CLOSED" | "VOID";
     jobStatus?: JobStatus;
     q?: string;
@@ -50,6 +51,7 @@ export async function listDocuments(db: TenantDb, p: DocumentListParams) {
     const page = Math.max(p.page ?? 1, 1);
     const where: Prisma.DocumentWhereInput = {
         ...(p.types?.length ? { type: { in: p.types } } : {}),
+        ...(p.customerId ? { customerId: p.customerId } : {}),
         ...(p.state ? { state: p.state } : {}),
         ...(p.jobStatus ? { jobStatus: p.jobStatus } : {}),
         ...(p.from || p.to ? { postDate: { ...(p.from ? { gte: p.from } : {}), ...(p.to ? { lte: p.to } : {}) } } : {}),
@@ -96,6 +98,35 @@ export async function listDocuments(db: TenantDb, p: DocumentListParams) {
         pages: Math.max(1, Math.ceil(total / size)),
     };
 }
+
+/**
+ * A customer's work still in hand: quotes nobody has turned into work yet, and
+ * bookings and job cards not yet invoiced. What they owe is the account's
+ * business, not this list's.
+ */
+export async function listOpenWork(db: TenantDb, customerId: string, take = 10) {
+    const converted = { where: { type: { in: ["JOB_CARD", "INVOICE", "CASH_SALE"] as DocumentType[] }, state: { not: "VOID" as const } }, select: { id: true }, take: 1 };
+    const rows = await db.document.findMany({
+        where: {
+            customerId,
+            state: { not: "VOID" },
+            OR: [{ type: "QUOTE" }, { type: { in: ["BOOKING", "JOB_CARD"] }, state: "DRAFT" }],
+        },
+        orderBy: [{ postDate: "desc" }, { createdAt: "desc" }],
+        take: take * 2,
+        select: {
+            id: true, type: true, state: true, jobStatus: true, number: true, jobNumber: true, description: true, postDate: true, total: true,
+            vehicle: { select: { id: true, plate: true } },
+            derivedDocuments: converted,
+        },
+    });
+    return rows
+        .filter((r) => r.type === "JOB_CARD" || r.derivedDocuments.length === 0)
+        .slice(0, take)
+        .map(({ derivedDocuments: _, ...r }) => ({ ...r, total: r.total.toNumber() }));
+}
+
+export type OpenWorkRow = Awaited<ReturnType<typeof listOpenWork>>[number];
 
 export async function getDocument(db: TenantDb, id: string) {
     const doc = await db.document.findUnique({

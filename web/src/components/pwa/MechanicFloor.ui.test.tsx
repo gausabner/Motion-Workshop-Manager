@@ -1,7 +1,7 @@
 import { act, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-// jsdom puts a space between a button's words and its screen-reader detail ("Start : JC-4201"); browsers do not, so names match either.
+// A button's words and its screen-reader detail read as one phrase: "Start JC-4201, N 31877 W, …" (no colon, which a screen reader spoke aloud).
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 vi.mock("@/lib/time/actions", () => ({ clockOnAction: vi.fn(async () => ({ ok: true })), clockOffAction: vi.fn(async () => ({ ok: true })), undoClockAction: vi.fn(async () => ({ ok: true })) }));
@@ -38,14 +38,14 @@ test("each card says which job it is and where the vehicle is on its route", () 
     expect(screen.getByText("On its way to Tyre bay")).toBeTruthy();
     expect(screen.getByText("Toyota Hilux · Parks and Recreation · about 2h")).toBeTruthy();
     expect(screen.queryByText(/No customer/)).toBeNull();
-    expect(screen.getByRole("button", { name: /^Start ?: JC-4201, N 31877 W, Replace front left wheel bearing$/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Start JC-4201, N 31877 W, Replace front left wheel bearing$/ })).toBeTruthy();
 });
 
 test("the running job says so, and Stop names the job it stops", () => {
     floor({ startedAt: new Date().toISOString(), job: bearing });
     expect(screen.getByText("On the clock")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^Stop ?: JC-4201$/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^Switch to this job ?: JC-4203/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Stop JC-4201$/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Switch to this job JC-4203/ })).toBeTruthy();
 });
 
 test("with nothing running there is no Stop to press", () => {
@@ -77,7 +77,7 @@ test("the clock bar measures the running job against its estimate", () => {
 test("Stop offers Undo and Why? in its toast; the reasons open only when asked, and the answer reaches the job", async () => {
     const { stopReasonAction } = await import("@/lib/time/floor-actions");
     const view = floor({ startedAt: new Date().toISOString(), job: bearing });
-    await act(async () => screen.getByRole("button", { name: /^Stop ?: JC-4201$/ }).click());
+    await act(async () => screen.getByRole("button", { name: /^Stop JC-4201$/ }).click());
     view.rerender(ui(null)); // the page the refresh brings back: nothing running
     expect(await screen.findByText("Clock stopped")).toBeTruthy();
     expect(screen.getByText("JC-4201", { selector: "[data-slot='toast-description']" })).toBeTruthy();
@@ -92,7 +92,7 @@ test("Stop offers Undo and Why? in its toast; the reasons open only when asked, 
 test("a second stop's Undo still reaches the server", async () => {
     const { undoClockAction } = await import("@/lib/time/actions");
     const view = floor({ startedAt: new Date().toISOString(), job: bearing });
-    await act(async () => screen.getByRole("button", { name: /^Stop ?: JC-4201$/ }).click());
+    await act(async () => screen.getByRole("button", { name: /^Stop JC-4201$/ }).click());
     view.rerender(ui(null));
     await act(async () => (await screen.findByRole("button", { name: "Undo" })).click());
     expect(undoClockAction).toHaveBeenCalledWith("t");

@@ -44,7 +44,7 @@ export const moneyTopics: Topic[] = [
         title: "Debtors",
         question: "Which customers owe us money, and how overdue is it?",
         answer: "Reports → Debtors ages every unpaid invoice from its due date into current, 30, 60 and 90+.",
-        screens: ["/dashboard/reports/receivables", "/dashboard/reports"],
+        screens: ["/dashboard/reports/receivables", "/dashboard/reports", "/statement"],
         blocks: [
             { kind: "p", text: "Ageing runs from the due date, not the invoice date. An invoice on 30-day terms raised three weeks ago is not yet overdue." },
             { kind: "h", text: "Reading it" },

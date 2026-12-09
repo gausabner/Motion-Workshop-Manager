@@ -1,11 +1,15 @@
 "use client";
 
+import { Segmented } from "@/components/ui/segmented";
 import { useEffect, useState, useTransition } from "react";
 import { Loader2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Field as UiField, FieldLabel } from "@ui-sdk/react/field";
+import { Choice } from "@/components/ui/choice";
 import { EMPTY_FILTERS, type AudienceFilters } from "@/lib/campaigns/audience";
 import { createCampaignAction, previewAudienceAction, type AudiencePreview } from "@/lib/campaigns/actions";
 import { money } from "@/lib/format";
+import { DatePick } from "@/components/ui/date-pick";
 
 const field = "h-9 rounded-md border border-slate-300 bg-white px-2 text-sm";
 const MERGE = ["customer_first_name", "customer_name", "vehicle", "plate", "workshop_name", "workshop_phone", "link"];
@@ -50,26 +54,25 @@ export function CampaignComposer({ tenant, sources, currency, portalOn }: { tena
                 <section className="rounded-sm border border-slate-200 bg-white">
                     <h2 className="border-b bg-slate-50 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Who it goes to</h2>
                     <div className="grid gap-3 px-4 py-3 sm:grid-cols-2">
-                        <label className="space-y-1 text-sm">
-                            <span className="text-slate-600">Money owing</span>
-                            <select value={filters.owing} onChange={(e) => set({ owing: e.target.value as AudienceFilters["owing"] })} className={`${field} w-full`}>
-                                <option value="any">Anyone</option>
-                                <option value="owing">Owes us something</option>
-                                <option value="overdue">More than 30 days overdue</option>
-                            </select>
-                        </label>
-                        <label className="space-y-1 text-sm">
-                            <span className="text-slate-600">How they found you</span>
-                            <select
-                                multiple={false}
+                        <UiField className="space-y-1 text-sm">
+                            <FieldLabel className="text-slate-600">Money owing</FieldLabel>
+                            <Choice
+                                value={filters.owing}
+                                onValueChange={(owing) => set({ owing: owing as AudienceFilters["owing"] })}
+                                options={[{ value: "any", label: "Anyone" }, { value: "owing", label: "Owes us something" }, { value: "overdue", label: "More than 30 days overdue" }]}
+                                className="h-9 w-full"
+                            />
+                        </UiField>
+                        <UiField className="space-y-1 text-sm">
+                            <FieldLabel className="text-slate-600">How they found you</FieldLabel>
+                            <Choice
                                 value={filters.sourceIds[0] ?? ""}
-                                onChange={(e) => set({ sourceIds: e.target.value ? [e.target.value] : [] })}
-                                className={`${field} w-full`}
-                            >
-                                <option value="">Any source</option>
-                                {sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                            </select>
-                        </label>
+                                onValueChange={(id) => set({ sourceIds: id ? [id] : [] })}
+                                allowEmpty="Any source"
+                                options={sources.map((s) => ({ value: s.id, label: s.name }))}
+                                className="h-9 w-full"
+                            />
+                        </UiField>
                         <label className="space-y-1 text-sm">
                             <span className="text-slate-600">Service due within</span>
                             <span className="flex items-center gap-2">
@@ -84,14 +87,14 @@ export function CampaignComposer({ tenant, sources, currency, portalOn }: { tena
                                 <span className="text-slate-500">days (0 = any)</span>
                             </span>
                         </label>
-                        <label className="space-y-1 text-sm">
-                            <span className="text-slate-600">Not in since</span>
-                            <input type="date" value={filters.lastInBefore ?? ""} onChange={(e) => set({ lastInBefore: e.target.value })} className={`${field} w-full`} />
-                        </label>
-                        <label className="space-y-1 text-sm">
-                            <span className="text-slate-600">A customer since</span>
-                            <input type="date" value={filters.customerSince ?? ""} onChange={(e) => set({ customerSince: e.target.value })} className={`${field} w-full`} />
-                        </label>
+                        <UiField className="space-y-1 text-sm">
+                            <FieldLabel className="block text-slate-600">Not in since</FieldLabel>
+                            <DatePick value={filters.lastInBefore ?? ""} onValueChange={(lastInBefore) => set({ lastInBefore })} />
+                        </UiField>
+                        <UiField className="space-y-1 text-sm">
+                            <FieldLabel className="block text-slate-600">A customer since</FieldLabel>
+                            <DatePick value={filters.customerSince ?? ""} onValueChange={(customerSince) => set({ customerSince })} />
+                        </UiField>
                         <label className="space-y-1 text-sm">
                             <span className="text-slate-600">Area (suburb, town or postcode)</span>
                             <input value={filters.area} onChange={(e) => set({ area: e.target.value })} placeholder="e.g. Windhoek" className={`${field} w-full`} />
@@ -111,13 +114,12 @@ export function CampaignComposer({ tenant, sources, currency, portalOn }: { tena
                             <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="e.g. Licence discs expiring in October" className={`${field} w-full`} />
                         </label>
                         <div className="flex flex-wrap items-center gap-3 text-sm">
-                            <span className="flex overflow-hidden rounded-md border border-slate-300">
-                                {(["WHATSAPP", "EMAIL"] as const).map((c) => (
-                                    <button key={c} type="button" onClick={() => setChannel(c)} className={`px-3 py-1.5 text-sm ${channel === c ? "bg-teal-700 text-white" : "bg-white text-slate-600"}`}>
-                                        {c === "WHATSAPP" ? "WhatsApp" : "Email"}
-                                    </button>
-                                ))}
-                            </span>
+                            <Segmented
+                                label="Send by"
+                                value={channel}
+                                onValueChange={setChannel}
+                                options={[{ value: "WHATSAPP", label: "WhatsApp" }, { value: "EMAIL", label: "Email" }]}
+                            />
                             <label className="flex items-center gap-2 text-slate-600">
                                 <input type="checkbox" checked={usePreferred} onChange={(e) => setUsePreferred(e.target.checked)} className="accent-teal-700" />
                                 Use each customer&rsquo;s preferred way, falling back to the other
@@ -159,7 +161,7 @@ export function CampaignComposer({ tenant, sources, currency, portalOn }: { tena
                                 <p className="text-2xl font-bold tabular-nums text-slate-900">{preview.reachable}</p>
                                 <p className="text-sm text-slate-500">
                                     {preview.reachable === 1 ? "customer can be reached" : "customers can be reached"}
-                                    {loading && <Loader2 className="ml-1 inline h-3 w-3 animate-spin" />}
+                                    {loading && <Loader2 className="ml-1 inline h-3 w-3 spin-late" aria-hidden="true" />}
                                 </p>
                                 {preview.leftOut.length > 0 && (
                                     <ul className="mt-2 space-y-0.5 text-xs text-slate-500">

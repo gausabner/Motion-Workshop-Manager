@@ -43,6 +43,17 @@ export function decided(item: ItemLike): boolean {
  * when every finding has an answer and at least one was a yes, refused when
  * every answer was no.
  */
+/**
+ * The state an inspection is sent in. Usually REQUESTED — but after Edit the
+ * answers on unchanged findings are kept, and if every finding already has one
+ * there is nothing for the customer to do. Sent as REQUESTED regardless, it
+ * waited for a decision that could never come: nothing was left to answer, and
+ * Finalise refused with "The customer has not answered every finding yet".
+ */
+export function stateOnSend(items: ItemLike[]): InspectionState {
+    return stateAfterDecisions("REQUESTED", items);
+}
+
 export function stateAfterDecisions(state: InspectionState, items: ItemLike[]): InspectionState {
     if (state === "DRAFT" || state === "FINALISED") return state;
     const flagged = items.filter(needsDecision);

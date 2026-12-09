@@ -61,7 +61,7 @@ export async function purchasesFor(db: TenantDb, from: Date, to: Date): Promise<
         },
     });
     return invoices.map((i) => ({
-        date: iso(i.postDate)!, number: i.supplierNumber, customer: i.supplier.companyName, reference: i.otherReference,
+        date: iso(i.postDate)!, number: i.supplierNumber ?? "", customer: i.supplier.companyName, reference: i.otherReference,
         description: "Parts and sublets", net: round2(num(i.subtotal)), tax: round2(num(i.taxTotal)), total: round2(num(i.total)),
         dueDate: iso(i.dueDate),
     }));

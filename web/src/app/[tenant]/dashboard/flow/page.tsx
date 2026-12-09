@@ -6,6 +6,7 @@ import { JobStatusPill } from "@/components/documents/StatusPill";
 import { AcceptButton } from "@/components/fleet/AcceptButton";
 import { duration } from "@/lib/fleet/format";
 import { tabTitle } from "@/lib/copy/terms";
+import { TabLinks } from "@/components/ui/tab-links";
 
 export const metadata = { title: tabTitle("On site") };
 
@@ -38,22 +39,17 @@ export default async function OnSitePage({ params, searchParams }: { params: Pro
                 <h1 className="text-2xl font-semibold tracking-tight text-slate-900">On site</h1>
                 <p className="text-sm text-slate-500">Every vehicle in the workshop, by where it is now.</p>
             </div>
-            <nav aria-label="Places" className="-mx-4 flex gap-1 overflow-x-auto border-b border-slate-200 px-4 sm:mx-0 sm:px-0">
-                {[{ id: "all", name: "Everywhere" }, ...sorted].map((p) => {
-                    const current = p.id === "all" ? !focus : focus?.id === p.id;
-                    const count = p.id === "all" ? vehicles.length : vehicles.filter((v) => v.workshopId === p.id).length;
-                    return (
-                        <Link
-                            key={p.id}
-                            href={`${base}/flow?at=${p.id}`}
-                            aria-current={current ? "page" : undefined}
-                            className={`relative -mb-px shrink-0 whitespace-nowrap border-b px-3 py-2 text-sm pointer-coarse:min-h-11 ${current ? "border-teal-700 font-medium text-slate-900" : "border-transparent text-slate-500 hover:text-slate-900"}`}
-                        >
-                            {p.name} <span className="tabular-nums text-slate-500">{count}</span>
-                        </Link>
-                    );
-                })}
-            </nav>
+            <TabLinks
+                label="Places"
+                className="-mx-4 px-4 sm:mx-0 sm:px-0"
+                items={[{ id: "all", name: "Everywhere" }, ...sorted].map((p) => ({
+                    key: p.id,
+                    href: `${base}/flow?at=${p.id}`,
+                    label: p.name,
+                    current: p.id === "all" ? !focus : focus?.id === p.id,
+                    count: p.id === "all" ? vehicles.length : vehicles.filter((v) => v.workshopId === p.id).length,
+                }))}
+            />
             {sorted.length === 0 && <p className="text-sm text-slate-500">No workshops or bays are set up yet. An owner adds them in Settings, under Workshops and bays.</p>}
             {shown.map((place) => {
                 const here = vehicles.filter((v) => v.workshopId === place.id);

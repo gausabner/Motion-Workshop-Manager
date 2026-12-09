@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Choice } from "@/components/ui/choice";
 import {
     appointAction,
     archiveOrgUnitAction,
@@ -112,9 +113,7 @@ function UnitRow({ tenant, unit, levels, tops, appointments, people }: { tenant:
             <form action={action} className="flex flex-wrap items-center gap-2">
                 <input name="name" defaultValue={unit.name} required aria-label="Unit name" className={`${field} w-64 font-medium`} disabled={unit.archived} />
                 {levels.secondLevel && unit.parentId && (
-                    <select name="parentId" defaultValue={unit.parentId} aria-label={`The ${levels.topLevel.toLowerCase()} it sits under`} className={field} disabled={unit.archived}>
-                        {tops.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                    </select>
+                    <Choice name="parentId" defaultValue={unit.parentId} aria-label={`The ${levels.topLevel.toLowerCase()} it sits under`} disabled={unit.archived} options={tops.map((t) => ({ value: t.id, label: t.name }))} className="w-auto" />
                 )}
                 {!unit.archived && <Button type="submit" size="sm" variant="outline" className="h-8" disabled={saving}>{saving ? "Saving…" : "Save"}</Button>}
                 <ArchiveButton archived={unit.archived} label={unit.name} onToggle={(archived) => archiveOrgUnitAction(tenant, unit.id, archived)} />
@@ -140,10 +139,13 @@ function NewUnit({ tenant, levels, tops, onDone }: { tenant: string; levels: Lev
         <form action={action} className="flex flex-wrap items-center gap-2 bg-slate-50/60 px-4 py-3">
             <input name="name" required placeholder={`Name of the ${levels.topLevel.toLowerCase()}${levels.secondLevel ? ` or ${levels.secondLevel.toLowerCase()}` : ""}`} aria-label="Unit name" className={`${field} w-72`} autoFocus />
             {levels.secondLevel && (
-                <select name="parentId" defaultValue="" aria-label="Where it sits" className={field}>
-                    <option value="">A {levels.topLevel.toLowerCase()}</option>
-                    {tops.map((t) => <option key={t.id} value={t.id}>A {levels.secondLevel!.toLowerCase()} under {t.name}</option>)}
-                </select>
+                <Choice
+                    name="parentId"
+                    aria-label="Where it sits"
+                    allowEmpty={`A ${levels.topLevel.toLowerCase()}`}
+                    options={tops.map((t) => ({ value: t.id, label: `A ${levels.secondLevel!.toLowerCase()} under ${t.name}` }))}
+                    className="w-auto"
+                />
             )}
             <Button type="submit" size="sm" className="h-8 bg-teal-700 hover:bg-teal-800" disabled={saving}>{saving ? "Adding…" : "Add"}</Button>
             <Button type="button" size="sm" variant="ghost" className="h-8" onClick={onDone}>Cancel</Button>
@@ -157,15 +159,15 @@ function AppointForm({ tenant, units, people, label }: { tenant: string; units: 
     if (units.length === 0) return null;
     return (
         <form action={action} className="flex flex-wrap items-center gap-2 border-t border-slate-200 px-4 py-3">
-            <select name="kind" defaultValue="DIVISION_HEAD" aria-label="What they sign as" className={field}>
-                <option value="DIVISION_HEAD">Divisional Head</option>
-                <option value="FLEET_COORDINATOR">Fleet Coordinator</option>
-            </select>
+            <Choice
+                name="kind"
+                defaultValue="DIVISION_HEAD"
+                aria-label="What they sign as"
+                options={[{ value: "DIVISION_HEAD", label: "Divisional Head" }, { value: "FLEET_COORDINATOR", label: "Fleet Coordinator" }]}
+                className="w-auto"
+            />
             <span className="text-xs text-slate-500">for</span>
-            <select name="orgUnitId" required defaultValue="" aria-label="The unit" className={`${field} min-w-0`}>
-                <option value="" disabled>Unit</option>
-                {units.map((u) => <option key={u.id} value={u.id}>{label(u)}</option>)}
-            </select>
+            <Choice name="orgUnitId" required placeholder="Unit" aria-label="The unit" options={units.map((u) => ({ value: u.id, label: label(u) }))} className="w-auto min-w-0" />
             <PersonSelect people={people} label="Person" />
             <label className="inline-flex items-center gap-1.5 text-xs text-slate-700"><input type="checkbox" name="deputy" className="accent-teal-700" />Deputy</label>
             <Button type="submit" size="sm" variant="outline" className="h-8" disabled={saving}>{saving ? "Appointing…" : "Appoint"}</Button>
@@ -213,10 +215,7 @@ function VoteLine({ tenant, vote, units, label, onDone }: { tenant: string; vote
             <form action={action} className="grid grid-cols-12 items-center gap-2 px-4 py-2">
                 <input name="code" defaultValue={vote?.code} required placeholder="2000025105010" aria-label="Vote number" disabled={archived} className={`${field} col-span-3 font-mono tabular-nums`} />
                 <input name="name" defaultValue={vote?.name} required placeholder="As the budget names it" aria-label="Vote name" disabled={archived} className={`${field} col-span-4`} />
-                <select name="orgUnitId" defaultValue={vote?.orgUnitId ?? ""} required aria-label="Unit" disabled={archived} className={`${field} col-span-3 min-w-0`}>
-                    <option value="" disabled>Unit</option>
-                    {units.map((u) => <option key={u.id} value={u.id}>{label(u)}</option>)}
-                </select>
+                <Choice name="orgUnitId" defaultValue={vote?.orgUnitId} required placeholder="Unit" aria-label="Unit" disabled={archived} options={units.map((u) => ({ value: u.id, label: label(u) }))} className="col-span-3 w-auto min-w-0" />
                 <span className="col-span-2 flex items-center justify-end gap-3">
                     {!archived && <Button type="submit" size="sm" variant="outline" className="h-7" disabled={saving}>{saving ? "…" : vote ? "Save" : "Add"}</Button>}
                     {vote && <ArchiveButton archived={archived} label={`vote ${vote.code}`} onToggle={(a) => archiveVoteAction(tenant, vote.id, a)} />}
@@ -235,7 +234,7 @@ function ImportVotes({ tenant, onDone }: { tenant: string; onDone: () => void })
                 Paste from your finance system: one vote per line — the vote number, its name, and its unit.
             </label>
             <textarea id="vote-csv" name="csv" rows={6} required spellCheck={false} placeholder={"2000025105010,Protective clothing,Fleet Management\n2000031204020,Vehicle maintenance,Community Services / Parks"} className="w-full rounded-sm border border-slate-300 bg-white p-2 font-mono text-xs text-slate-900 focus:border-teal-700 focus:outline-none" />
-            <p className="text-[11px] text-slate-500">A vote already in the list is updated by its number. Where two units share a name, write it as “Division / Department”. Nothing is imported unless every line can be.</p>
+            <p className="text-xs text-slate-500">A vote already in the list is updated by its number. Where two units share a name, write it as “Division / Department”. Nothing is imported unless every line can be.</p>
             <div className="flex items-center gap-2">
                 <Button type="submit" size="sm" className="h-8 bg-teal-700 hover:bg-teal-800" disabled={saving}>{saving ? "Importing…" : "Import"}</Button>
                 <Button type="button" size="sm" variant="ghost" className="h-8" onClick={onDone}>Close</Button>

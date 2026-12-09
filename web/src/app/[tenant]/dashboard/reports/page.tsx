@@ -68,7 +68,7 @@ export default async function ReportsPage({ params }: { params: Promise<{ tenant
         {
             // Every plan's promise: your data is yours, every table, any time.
             // Its own card, so it does not depend on the integration it lives beside.
-            href: `${base}/handoff/bundle`, icon: Archive, title: "Full data export",
+            href: `${base}/handoff/bundle`, icon: Archive, title: "Full data export", download: true,
             blurb: "Every table as CSV in one archive, with a README explaining how they relate. Available at any time.",
             figure: null,
             show: can(membership, "settings:manage") && !includes(plan, "handoff"),
@@ -90,26 +90,34 @@ export default async function ReportsPage({ params }: { params: Promise<{ tenant
             <ul className="grid gap-3 sm:grid-cols-2">
                 {reports.map((report) => {
                     const locked = report.feature && !includes(plan, report.feature) ? report.feature : null;
+                    const tile = {
+                        href: locked ? `/${slug}/dashboard/settings/billing?feature=${locked}` : report.href,
+                        className: `flex h-full gap-3 rounded-sm border px-4 py-3 transition-colors duration-150 hover:border-[var(--motion-field-edge)] ${locked ? "border-dashed border-slate-300 bg-slate-50" : "border-slate-200 bg-white"}`,
+                    };
+                    const body = (
+                        <>
+                            <report.icon className="mt-0.5 h-5 w-5 shrink-0 text-slate-400" />
+                            <span>
+                                <span className={`block font-medium ${locked ? "text-slate-500" : "text-slate-800"}`}>{report.title}</span>
+                                <span className="block text-xs text-slate-500">{report.blurb}</span>
+                                {locked ? (
+                                    <span className="mt-1 flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                                        <Lock className="h-3 w-3" aria-hidden="true" />
+                                        Included in the {PLAN_NAMES[FEATURES[locked].plan]} plan
+                                    </span>
+                                ) : (
+                                    report.figure && <span className="mt-1 block text-sm font-semibold tabular-nums text-slate-700">{report.figure}</span>
+                                )}
+                            </span>
+                        </>
+                    );
                     return (
                         <li key={report.href}>
-                            <Link
-                                href={locked ? `/${slug}/dashboard/settings/billing?feature=${locked}` : report.href}
-                                className={`flex h-full gap-3 rounded-sm border px-4 py-3 transition-shadow hover:shadow-md ${locked ? "border-dashed border-slate-300 bg-slate-50" : "border-slate-200 bg-white"}`}
-                            >
-                                <report.icon className="mt-0.5 h-5 w-5 shrink-0 text-slate-400" />
-                                <span>
-                                    <span className={`block font-medium ${locked ? "text-slate-500" : "text-slate-800"}`}>{report.title}</span>
-                                    <span className="block text-xs text-slate-500">{report.blurb}</span>
-                                    {locked ? (
-                                        <span className="mt-1 flex items-center gap-1.5 text-xs font-medium text-slate-600">
-                                            <Lock className="h-3 w-3" aria-hidden="true" />
-                                            Included in the {PLAN_NAMES[FEATURES[locked].plan]} plan
-                                        </span>
-                                    ) : (
-                                        report.figure && <span className="mt-1 block text-sm font-semibold tabular-nums text-slate-700">{report.figure}</span>
-                                    )}
-                                </span>
-                            </Link>
+                            {/* A download is a plain link. Next prefetches a <Link> in view, and prefetching
+                                the bundle built the whole archive and recorded an export nobody took. */}
+                            {"download" in report && report.download && !locked
+                                ? <a {...tile}>{body}</a>
+                                : <Link {...tile}>{body}</Link>}
                         </li>
                     );
                 })}

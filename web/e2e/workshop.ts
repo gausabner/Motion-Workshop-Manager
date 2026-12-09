@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { test as base, type Page } from "@playwright/test";
+import { test as base, type Locator, type Page } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { announceTenant } from "@/lib/tenant-db";
@@ -218,6 +218,24 @@ export const test = base.extend<{ workshop: Workshop }>({
 });
 
 export { expect } from "@playwright/test";
+
+/**
+ * Picks an option in one of MOTION's selects (ui-sdk Select, not a native
+ * select, so Playwright's selectOption cannot): by its exact words, a pattern,
+ * or its place in the list. Returns the words chosen.
+ */
+export async function choose(select: Locator, pick: string | RegExp | { index: number }): Promise<string> {
+    await select.click();
+    const list = select.page().locator('[data-slot="select-content"][data-open]');
+    await list.waitFor();
+    const option = typeof pick === "object" && !(pick instanceof RegExp)
+        ? list.getByRole("option").nth(pick.index)
+        : list.getByRole("option", { name: pick, exact: typeof pick === "string" });
+    const words = (await option.innerText()).trim();
+    await option.click();
+    await list.waitFor({ state: "hidden" });
+    return words;
+}
 
 /**
  * A council's workshop, made directly rather than through the settings

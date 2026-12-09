@@ -74,10 +74,10 @@ export function invoiceEditable(state: SupplierInvoiceState): boolean {
     return state === "DRAFT";
 }
 
-export function processInvoiceError(state: SupplierInvoiceState, lineCount: number, supplierNumber: string): string | null {
+export function processInvoiceError(state: SupplierInvoiceState, lineCount: number, supplierNumber: string | null): string | null {
     if (state !== "DRAFT") return "Only a draft supplier invoice can be processed.";
     if (lineCount === 0) return "Add at least one line before processing.";
-    if (!supplierNumber.trim()) return "Enter the supplier's invoice number.";
+    if (!supplierNumber?.trim()) return "Enter the supplier's invoice number.";
     return null;
 }
 

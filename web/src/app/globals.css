@@ -66,6 +66,39 @@
   }
 }
 
+/* The dashboard's scroll area keeps the tab bar's height free at its foot,
+   plus a little air. A sticky bar stops at that padding, not at the screen
+   edge, so it floated 64px above the tab bar with the page showing through
+   the gap; .dock-bottom pulls it back down by the difference, and its matching
+   negative margin lets it reach there at the end of the scroll too. */
+#main {
+  --tab-bar: calc(57px + env(safe-area-inset-bottom, 0px));
+  --main-pb: calc(var(--tab-bar) + 7px);
+  padding-bottom: var(--main-pb);
+}
+
+@media (min-width: 768px) {
+  #main {
+    --tab-bar: 0px;
+    --main-pb: 1.5rem;
+  }
+}
+
+.dock-bottom {
+  bottom: calc(var(--tab-bar, 0px) - var(--main-pb, 0px));
+  margin-bottom: calc(var(--tab-bar, 0px) - var(--main-pb, 0px));
+}
+
+/* At 200% zoom a laptop screen is about 450px tall, and the header, the tab
+   bar and a pinned bar took over a third of it. There the bar stays at the
+   foot of the page instead. */
+@media (max-height: 500px) {
+  .dock-bottom {
+    position: static;
+    margin-bottom: 0;
+  }
+}
+
 /* ── Tables that become lists on a phone ───────────────────────────────────
    A table is a grid of columns compared across rows, and a phone has room for
    one column. The customers table rendered 741px wide inside a 375px screen:
@@ -143,6 +176,112 @@
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
+  }
+}
+
+/* The segmented control's fill slides to the new choice (ui-sdk's indicator).
+   Until it has moved once, the checked item paints its own fill, so the choice
+   shows before the script has measured anything. */
+.segmented > [data-slot="segmented-control-indicator"] {
+  position: absolute;
+  z-index: -1;
+  top: var(--segmented-control-indicator-top);
+  left: var(--segmented-control-indicator-left);
+  width: var(--segmented-control-indicator-width);
+  height: var(--segmented-control-indicator-height);
+  background: var(--color-teal-700);
+  transition-property: top, left, width, height;
+  transition-duration: 200ms;
+  transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.segmented > [data-slot="segmented-control-indicator"][data-activation-direction="none"] {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segmented > [data-slot="segmented-control-indicator"] {
+    transition: none;
+  }
+}
+
+.segmented:not(:has(> [data-slot="segmented-control-indicator"]:not([data-activation-direction="none"]))) > [data-checked] {
+  background: var(--color-teal-700);
+}
+
+/* The job card's lines on a phone: one card per line, each field labelled,
+   the description across the full width and the line total at the foot. The
+   900px grid scrolled sideways inside a 375px screen, so the total, the field
+   that matters, was the one out of sight. */
+@media (max-width: 767px) {
+  table[data-mobile="lines"],
+  table[data-mobile="lines"] tbody {
+    display: block;
+    min-width: 0;
+  }
+
+  table[data-mobile="lines"] thead,
+  table[data-mobile="lines"] td[data-cell="grip"] {
+    display: none;
+  }
+
+  table[data-mobile="lines"] tr {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-areas:
+      "code code code type type remove"
+      "desc desc desc desc desc desc"
+      "qty qty hours hours price price"
+      "cost cost disc disc vat vat"
+      "total total total total total total";
+    column-gap: 8px;
+    row-gap: 4px;
+    padding: 10px 12px;
+  }
+
+  table[data-mobile="lines"] tr[data-empty] {
+    display: block;
+  }
+
+  table[data-mobile="lines"] td {
+    padding: 0;
+  }
+
+  table[data-mobile="lines"] td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--color-slate-500, #64748b);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  table[data-mobile="lines"] td[data-cell="code"] { grid-area: code; }
+  table[data-mobile="lines"] td[data-cell="desc"] { grid-area: desc; }
+  table[data-mobile="lines"] td[data-cell="type"] { grid-area: type; }
+  table[data-mobile="lines"] td[data-cell="qty"] { grid-area: qty; }
+  table[data-mobile="lines"] td[data-cell="hours"] { grid-area: hours; }
+  table[data-mobile="lines"] td[data-cell="price"] { grid-area: price; }
+  table[data-mobile="lines"] td[data-cell="cost"] { grid-area: cost; }
+  table[data-mobile="lines"] td[data-cell="disc"] { grid-area: disc; }
+  table[data-mobile="lines"] td[data-cell="vat"] { grid-area: vat; }
+  table[data-mobile="lines"] td[data-cell="remove"] { grid-area: remove; align-self: end; justify-self: end; padding-bottom: 6px; }
+  table[data-mobile="lines"] td[data-cell="total"] {
+    grid-area: total;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-top: 1px solid var(--color-slate-100, #f1f5f9);
+    padding-top: 6px;
+    margin-top: 2px;
+  }
+  table[data-mobile="lines"] td[data-cell="total"]::before { display: inline; }
+
+  /* Sixteen pixels or more, so iOS does not zoom the page on focus. */
+  table[data-mobile="lines"] input {
+    height: 40px;
+    font-size: 16px;
   }
 }
 
@@ -841,4 +980,12 @@ a { text-underline-offset: 0.2em; }
   .floor-toast, .floor-toast:is([data-starting-style], [data-ending-style]) { transform: none; }
   .floor-reasons { transition: opacity 150ms ease-out; }
   @starting-style { .floor-reasons { transform: none; opacity: 0; } }
+}
+
+/* A spinner for waits that are usually short: it shows only after 600ms, so a quick answer never flashes it. */
+@keyframes motion-spin { to { transform: rotate(360deg); } }
+@keyframes motion-appear { to { opacity: 1; } }
+.spin-late { opacity: 0; animation: motion-spin 1s linear infinite, motion-appear 1ms linear 600ms forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .spin-late { animation: motion-appear 1ms linear 600ms forwards; }
 }

@@ -11,6 +11,7 @@ import {
     createConfirm,
 } from "@ui-sdk/react/alert-dialog";
 import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 /**
  * A question that needs an answer before something happens: cancelling an
@@ -18,7 +19,7 @@ import { buttonVariants } from "@/components/ui/button";
  * button, so it says what happens ("Cancel the order"), never "OK".
  * `agent` is what an assistant must ask the person before pressing it.
  */
-export type Question = { title: string; description?: string; confirm: string; cancel?: string; agent?: string };
+export type Question = { title: string; description?: string; confirm: string; cancel?: string; agent?: string; tone?: "danger" };
 
 const Ask = React.createContext<((question: Question) => Promise<boolean>) | null>(null);
 
@@ -39,7 +40,11 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
                                 )}
                                 <div className="mt-5 flex flex-wrap justify-end gap-2">
                                     <AlertDialogClose className={buttonVariants({ variant: "outline" })}>{state.payload.cancel ?? "Cancel"}</AlertDialogClose>
-                                    <AlertDialogClose value="confirm" data-agent-confirm={state.payload.agent ?? state.payload.title} className={buttonVariants()}>
+                                    <AlertDialogClose
+                                        value="confirm"
+                                        data-agent-confirm={state.payload.agent ?? state.payload.title}
+                                        className={cn(buttonVariants(), state.payload.tone === "danger" && "bg-red-700 hover:bg-red-800")}
+                                    >
                                         {state.payload.confirm}
                                     </AlertDialogClose>
                                 </div>

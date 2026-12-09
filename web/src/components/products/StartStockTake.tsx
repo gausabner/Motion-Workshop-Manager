@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { Field as UiField, FieldLabel } from "@ui-sdk/react/field";
+import { Choice } from "@/components/ui/choice";
 import { startStockTakeAction } from "@/lib/stock/stocktake-actions";
 
 const field = "h-9 rounded-md border border-slate-300 bg-white px-2 text-sm";
@@ -23,12 +25,9 @@ export function StartStockTake({ tenant, groups }: { tenant: string; groups: { i
             <h2 className="border-b bg-slate-50 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Start a count</h2>
             <div className="grid gap-3 px-4 py-3 sm:grid-cols-2 lg:grid-cols-4">
                 <label className="space-y-1 text-sm"><span className="text-slate-600">Shelf or location</span><input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Any" className={`${field} w-full`} /></label>
-                <label className="space-y-1 text-sm"><span className="text-slate-600">Group</span>
-                    <select value={groupId} onChange={(e) => setGroupId(e.target.value)} className={`${field} w-full`}>
-                        <option value="">Any group</option>
-                        {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-                    </select>
-                </label>
+                <UiField className="space-y-1 text-sm"><FieldLabel className="text-slate-600">Group</FieldLabel>
+                    <Choice value={groupId} onValueChange={setGroupId} allowEmpty="Any group" options={groups.map((g) => ({ value: g.id, label: g.name }))} className="h-9 w-full" />
+                </UiField>
                 <label className="space-y-1 text-sm"><span className="text-slate-600">Codes from</span><input value={codeFrom} onChange={(e) => setCodeFrom(e.target.value)} placeholder="e.g. BRK" className={`${field} w-full`} /></label>
                 <label className="space-y-1 text-sm"><span className="text-slate-600">to</span><input value={codeTo} onChange={(e) => setCodeTo(e.target.value)} placeholder="e.g. OIL" className={`${field} w-full`} /></label>
                 <label className="space-y-1 text-sm sm:col-span-2 lg:col-span-4"><span className="text-slate-600">Note</span><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Month-end count, front store" className={`${field} w-full`} /></label>

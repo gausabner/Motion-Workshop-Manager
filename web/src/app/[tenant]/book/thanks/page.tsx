@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
 import { prisma } from "@/lib/db";
+import { AuthHeading } from "@/components/public/AuthShell";
 
 export const metadata = { title: "Booking requested", robots: { index: false } };
 
@@ -9,14 +10,13 @@ export default async function ThanksPage({ params, searchParams }: { params: Pro
     const tenant = await prisma.tenant.findUnique({ where: { slug }, select: { name: true, phone: true, isActive: true } });
     if (!tenant?.isActive) notFound();
     return (
-        <main className="min-h-svh bg-slate-100 px-4 py-12">
-            <div className="mx-auto max-w-md space-y-4 rounded-lg border border-slate-200 bg-white p-6 text-center shadow-sm">
-                <CheckCircle2 className="mx-auto h-12 w-12 text-teal-700" />
-                <h1 className="text-xl font-bold text-slate-800">Request sent</h1>
-                <p className="text-slate-600">{tenant.name} will confirm your booking — usually on WhatsApp. It is not booked until they do.</p>
-                {ref && /^[A-Z0-9]{6}$/.test(ref) && <p className="text-sm text-slate-500">Your reference: <strong className="tabular-nums text-slate-700">{ref}</strong></p>}
-                {tenant.phone && <p className="text-sm text-slate-500">Questions? <a href={`tel:${tenant.phone}`} className="font-semibold text-teal-700">{tenant.phone}</a></p>}
-            </div>
-        </main>
+        <div className="min-h-svh bg-white">
+            <main className="mx-auto flex min-h-svh w-full max-w-lg flex-col justify-center gap-4 px-6 py-12 sm:px-10">
+                <CheckCircle2 className="h-8 w-8 text-teal-700" aria-hidden />
+                <AuthHeading title="Request sent" sub={`${tenant.name} will confirm your booking — usually on WhatsApp. It is not booked until they do.`} />
+                {ref && /^[A-Z0-9]{6}$/.test(ref) && <p className="text-[15px] text-slate-600">Your reference: <strong className="tabular-nums text-slate-900">{ref}</strong></p>}
+                {tenant.phone && <p className="text-[15px] text-slate-600">Questions? <a href={`tel:${tenant.phone}`} className="font-semibold text-teal-700">{tenant.phone}</a></p>}
+            </main>
+        </div>
     );
 }

@@ -39,7 +39,7 @@ export default async function InspectionTemplatesPage({ params }: { params: Prom
                                 {t.checks} check{t.checks === 1 ? "" : "s"} · {t.used === 0 ? "not used yet" : `used on ${t.used} inspection${t.used === 1 ? "" : "s"}`}{!t.active && " · switched off"}
                             </p>
                         </div>
-                        <TemplateRowActions tenant={slug} id={t.id} active={t.active} used={t.used} />
+                        <TemplateRowActions tenant={slug} id={t.id} name={t.name} active={t.active} used={t.used} />
                     </li>
                 ))}
             </ul>

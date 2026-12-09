@@ -21,7 +21,7 @@ export function QuickField({ label, value, onChange, onEnter, error, type = "tex
 }) {
     return (
         <label className="block space-y-1">
-            <span className="text-[11px] text-slate-600">{label}</span>
+            <span className="text-xs text-slate-600">{label}</span>
             <Input
                 type={type}
                 value={value}

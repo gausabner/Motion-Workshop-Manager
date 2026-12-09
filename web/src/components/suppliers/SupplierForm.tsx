@@ -53,7 +53,7 @@ export function SupplierForm({ tenant, supplier }: { tenant: string; supplier: S
                 <Button type="submit" className="bg-teal-700 hover:bg-teal-800" disabled={saving}>{saving ? "Saving…" : supplier ? "Save" : "Add supplier"}</Button>
                 {supplier && (
                     <Button type="button" size="sm" variant="outline" disabled={archiving} onClick={() => startArchive(() => archiveSupplier(tenant, supplier.id, !supplier.archivedAt))}>
-                        {supplier.archivedAt ? "Put back on the list" : "Archive"}
+                        {supplier.archivedAt ? "Restore" : "Archive"}
                     </Button>
                 )}
                 {state.message && <p className={`text-sm ${state.ok ? "text-teal-700" : "text-red-600"}`}>{state.message}</p>}

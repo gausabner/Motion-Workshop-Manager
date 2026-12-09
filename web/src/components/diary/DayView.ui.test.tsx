@@ -83,3 +83,40 @@ test("the resize grip is hidden from assistive technology: the job card's hours 
     const grip = block.querySelector(".cursor-ns-resize");
     expect(grip?.getAttribute("aria-hidden")).toBe("true");
 });
+
+const { moveBookingAction } = await import("@/lib/diary/actions");
+
+test("Down moves a booking a slot, says where, and saves once the keys stop", async () => {
+    const user = userEvent.setup();
+    vi.mocked(moveBookingAction).mockClear();
+    view();
+    screen.getByRole("button", { name: /^08:00.*Courtney Farrell/ }).focus();
+    await user.keyboard("{ArrowDown}{ArrowDown}");
+    expect(await screen.findByRole("button", { name: /^09:00.*Courtney Farrell/ })).toBeTruthy();
+    // Read out through ui-sdk's shared live region, after a pause.
+    await vi.waitFor(() => expect(document.documentElement.textContent).toMatch(/JC-1, N 12345 W, Courtney Farrell moved to 09:00 to 10:00, with Mike Hamutenya/));
+    expect(moveBookingAction).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(moveBookingAction).toHaveBeenCalledTimes(1), { timeout: 2000 });
+    expect(moveBookingAction).toHaveBeenCalledWith("t", { documentId: "b1", day: "2026-09-18", minute: 540, mechanicId: "m1" });
+});
+
+test("Right moves a booking to the next mechanic; a refused move goes back where it was", async () => {
+    const user = userEvent.setup();
+    vi.mocked(moveBookingAction).mockClear().mockResolvedValueOnce({ ok: false, message: "Gaus Abner is not working" } as never);
+    view();
+    const block = screen.getByRole("button", { name: /^08:00.*Courtney Farrell/ });
+    block.focus();
+    await user.keyboard("{ArrowRight}");
+    expect(document.querySelector('[data-lane="m2"]')?.textContent).toMatch(/Courtney Farrell/);
+    block.blur();
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "Gaus Abner is not working — it has been put back.");
+    expect(document.querySelector('[data-lane="m1"]')?.textContent).toMatch(/Courtney Farrell/);
+});
+
+test("Delete leaves a booking in the diary", async () => {
+    const user = userEvent.setup();
+    view();
+    screen.getByRole("button", { name: /^08:00.*Courtney Farrell/ }).focus();
+    await user.keyboard("{Delete}{Backspace}");
+    expect(screen.getByRole("button", { name: /^08:00.*Courtney Farrell/ })).toBeTruthy();
+});

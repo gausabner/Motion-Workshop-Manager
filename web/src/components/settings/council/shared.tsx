@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState, useTransition, type ReactNode } fr
 import { useRouter } from "next/navigation";
 import { Repeat2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Choice } from "@/components/ui/choice";
 import { initialActionState, type ActionState } from "@/lib/forms";
 
 /**
@@ -30,7 +31,7 @@ export function Panel({ title, action, children, footer, wide = false, level = 3
                 {action}
             </div>
             {children}
-            {footer && <div className="border-t border-slate-200 px-4 py-2 text-[11px] text-slate-500">{footer}</div>}
+            {footer && <div className="border-t border-slate-200 px-4 py-2 text-xs text-slate-500">{footer}</div>}
         </section>
     );
 }
@@ -75,17 +76,14 @@ export const field =
 
 export function PersonSelect({ people, name = "membershipId", label }: { people: Person[]; name?: string; label: string }) {
     return (
-        <select name={name} required defaultValue="" aria-label={label} className={`${field} min-w-0 max-w-full`}>
-            <option value="" disabled>
-                {label}
-            </option>
-            {people.map((p) => (
-                <option key={p.id} value={p.id}>
-                    {p.name}
-                    {p.designations.length ? ` — ${p.designations.join(", ")}` : ""}
-                </option>
-            ))}
-        </select>
+        <Choice
+            name={name}
+            required
+            placeholder={label}
+            aria-label={label}
+            options={people.map((p) => ({ value: p.id, label: p.designations.length ? `${p.name} — ${p.designations.join(", ")}` : p.name }))}
+            className="w-auto min-w-0 max-w-full"
+        />
     );
 }
 
@@ -152,7 +150,7 @@ export function ArchiveButton({ archived, onToggle, label }: { archived: boolean
             >
                 {archived ? "Restore" : "Archive"}
             </button>
-            {state.message && !state.ok && <span className="text-xs text-red-700">{state.message}</span>}
+            {state.message && !state.ok && <span role="alert" className="text-xs text-red-700">{state.message}</span>}
         </span>
     );
 }

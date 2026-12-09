@@ -139,13 +139,7 @@ export function PublicHero({
     cta,
     figure,
 }: {
-    /**
-     * The navigation band, passed in rather than rendered here.
-     *
-     * `PublicBar` reads the edition, which is `server-only`. The help index is
-     * a client component — its finder filters as you type — so it cannot build
-     * its own bar, but it can be handed one a server component already made.
-     */
+    /** The navigation band, passed in: `PublicBar` reads the edition, which is `server-only`. */
     bar: ReactNode;
     pill?: ReactNode;
     title: string;

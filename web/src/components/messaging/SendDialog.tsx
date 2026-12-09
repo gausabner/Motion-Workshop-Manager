@@ -4,7 +4,9 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { MessageChannel } from "@prisma/client";
 import { AlertTriangle, CheckCircle2, ExternalLink, Loader2, Mail, MessageCircle, Send } from "lucide-react";
+import { ToolbarButton } from "@ui-sdk/react/toolbar";
 import { Button } from "@/components/ui/button";
+import { Segmented } from "@/components/ui/segmented";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { draftMessageAction, sendMessageAction } from "@/lib/messaging/actions";
 import type { Draft, SendTarget } from "@/lib/messaging/service";
@@ -18,6 +20,8 @@ type Props = {
     variant?: "default" | "outline";
     /** While the document on screen has unsaved changes: what is sent is what is saved. */
     disabled?: boolean;
+    /** Inside a ui-sdk Toolbar, so the trigger joins its arrow-key order. */
+    inToolbar?: boolean;
 };
 
 /** What the link in the message opens, said plainly — it differs by what is being sent. */
@@ -41,7 +45,7 @@ type Phase = { step: "compose" } | { step: "done"; url: string | null; channel: 
  * it goes out under the workshop's name. The link to the document is minted
  * only when Send is pressed, so abandoning this dialog leaves nothing live.
  */
-export function SendDialog({ tenant, target, label, size = "sm", variant = "outline", disabled = false }: Props) {
+export function SendDialog({ tenant, target, label, size = "sm", variant = "outline", disabled = false, inToolbar = false }: Props) {
     const router = useRouter();
     const [open, setOpen] = useState(false);
     const [channel, setChannel] = useState<MessageChannel>("WHATSAPP");
@@ -106,7 +110,7 @@ export function SendDialog({ tenant, target, label, size = "sm", variant = "outl
     return (
         <>
             <Dialog open={open} onOpenChange={openDialog}>
-                <DialogTrigger disabled={disabled} focusableWhenDisabled render={<Button type="button" size={size} variant={variant} />}>
+                <DialogTrigger disabled={disabled} focusableWhenDisabled render={inToolbar ? <ToolbarButton render={<Button type="button" size={size} variant={variant} />} /> : <Button type="button" size={size} variant={variant} />}>
                     <Send className="w-4 h-4 mr-1" aria-hidden="true" />Send
                 </DialogTrigger>
                 <DialogContent className="sm:max-w-xl">
@@ -140,20 +144,18 @@ export function SendDialog({ tenant, target, label, size = "sm", variant = "outl
                         </div>
                     ) : (
                         <div className="space-y-3">
-                            <div className="flex gap-2" role="radiogroup" aria-label="Channel">
-                                {(["WHATSAPP", "EMAIL"] as const).map((c) => (
-                                    <button
-                                        key={c} type="button" role="radio" aria-checked={channel === c} onClick={() => load(c)}
-                                        className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm ${channel === c ? "border-teal-700 bg-teal-50 text-teal-800 font-medium" : "border-slate-300 text-slate-600 hover:bg-slate-50"}`}
-                                    >
-                                        {c === "WHATSAPP" ? <MessageCircle className="w-4 h-4" /> : <Mail className="w-4 h-4" />}
-                                        {c === "WHATSAPP" ? "WhatsApp" : "Email"}
-                                    </button>
-                                ))}
-                            </div>
+                            <Segmented
+                                label="Channel"
+                                value={channel}
+                                onValueChange={load}
+                                options={[
+                                    { value: "WHATSAPP", label: <span className="inline-flex items-center gap-1.5"><MessageCircle className="w-4 h-4" aria-hidden="true" />WhatsApp</span> },
+                                    { value: "EMAIL", label: <span className="inline-flex items-center gap-1.5"><Mail className="w-4 h-4" aria-hidden="true" />Email</span> },
+                                ]}
+                            />
 
                             {loading ? (
-                                <p className="flex items-center gap-2 py-6 text-sm text-slate-500"><Loader2 className="w-4 h-4 animate-spin" />Preparing the message…</p>
+                                <p className="flex items-center gap-2 py-6 text-sm text-slate-500"><Loader2 className="w-4 h-4 spin-late" aria-hidden="true" />Preparing the message…</p>
                             ) : draft ? (
                                 <>
                                     {draft.warnings.map((w) => (
@@ -169,7 +171,7 @@ export function SendDialog({ tenant, target, label, size = "sm", variant = "outl
                                             placeholder={channel === "WHATSAPP" ? "+264 81 234 5678" : "name@example.com"}
                                             className="h-9 w-full rounded-md border border-input bg-white px-2 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-teal-500"
                                         />
-                                        {channel === "WHATSAPP" && <span className="block text-[11px] text-slate-500">Local numbers are fine — 081… becomes +264 81….</span>}
+                                        {channel === "WHATSAPP" && <span className="block text-xs text-slate-500">Local numbers are fine — 081… becomes +264 81….</span>}
                                     </label>
                                     {channel === "EMAIL" && (
                                         <label className="block space-y-1">
@@ -186,7 +188,7 @@ export function SendDialog({ tenant, target, label, size = "sm", variant = "outl
                                             value={body} onChange={(e) => setBody(e.target.value)} rows={7}
                                             className="w-full rounded-md border border-input bg-white px-2 py-1.5 text-sm leading-relaxed focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-teal-500"
                                         />
-                                        <span className="block text-[11px] text-slate-500">
+                                        <span className="block text-xs text-slate-500">
                                             <code className="text-slate-500">{"{{link}}"}</code> {linkNote(target).field}
                                         </span>
                                     </label>
@@ -197,7 +199,10 @@ export function SendDialog({ tenant, target, label, size = "sm", variant = "outl
 
                             <div className="flex items-center justify-end gap-2 pt-1">
                                 <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-                                <Button type="button" size="sm" className="bg-teal-700 hover:bg-teal-800" disabled={!draft || sending || loading || !recipient.trim()} onClick={send}>
+                                <Button
+                                    type="button" size="sm" className="bg-teal-700 hover:bg-teal-800" disabled={!draft || sending || loading || !recipient.trim()} onClick={send}
+                                    data-agent-confirm={`Makes a link to ${label} that ${recipient.trim() || "the customer"} can open, and puts the message in ${app} under the workshop's name`}
+                                >
                                     {sending ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Send className="w-4 h-4 mr-1" />}
                                     Open in {app}
                                 </Button>

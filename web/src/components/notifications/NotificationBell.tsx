@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell } from "lucide-react";
 import { unreadCountAction } from "@/lib/notifications/actions";
+import { Tip } from "@/components/ui/tip";
 
 /**
  * The way to a person's notifications, with how many they have not opened.
@@ -26,10 +27,10 @@ export function NotificationBell({ tenant }: { tenant: string }) {
     }, [tenant, pathname]);
     const label = unread ? `Notifications, ${unread} unread` : "Notifications";
     return (
+        <Tip text={label} side="bottom">
         <Link
             href={`/${tenant}/dashboard/notifications`}
             aria-label={label}
-            title={label}
             className="relative hit-area flex h-8 w-8 items-center justify-center rounded-sm text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
         >
             <Bell aria-hidden strokeWidth={1.75} className="h-[18px] w-[18px]" />
@@ -39,5 +40,6 @@ export function NotificationBell({ tenant }: { tenant: string }) {
                 </span>
             )}
         </Link>
+        </Tip>
     );
 }

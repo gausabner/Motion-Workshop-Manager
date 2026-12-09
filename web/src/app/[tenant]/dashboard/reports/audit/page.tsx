@@ -1,14 +1,15 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { AlertTriangle, CheckCircle2, Download, FileText, ShieldCheck } from "lucide-react";
 import { requireTenant } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
+import { AccessDenied } from "@/components/layout/AccessDenied";
 import { startOfMonth, toZoned, addDays } from "@/lib/diary/time";
 import { countAudit } from "@/lib/audit/period";
 import { sequenceAudit, unexplained } from "@/lib/documents/gaps";
 import { REPORT_TITLES } from "@/lib/exports/registers";
 import { dateShort } from "@/lib/format";
 import { TERM, tabTitle } from "@/lib/copy/terms";
+import { DatePick } from "@/components/ui/date-pick";
 
 export const metadata = { title: tabTitle(TERM.auditReports) };
 
@@ -33,7 +34,8 @@ function endOfMonth(date: string): string {
 export default async function AuditPage({ params, searchParams }: { params: Promise<{ tenant: string }>; searchParams: Promise<{ from?: string; to?: string }> }) {
     const [{ tenant: slug }, sp] = await Promise.all([params, searchParams]);
     const { db, tenant, membership } = await requireTenant(slug);
-    if (!can(membership, "reports:view") || !can(membership, "documents:see_cost")) notFound();
+    if (!can(membership, "reports:view") || !can(membership, "documents:see_cost"))
+        return <AccessDenied tenant={slug} group={membership.group} needs="see the audit reports" />;
 
     const today = toZoned(new Date(), tenant.timezone).day;
     const lastMonthEnd = addDays(startOfMonth(today), -1);
@@ -68,8 +70,8 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
                     <p className="text-sm text-slate-500">Choose a period. File the PDF; the CSV lets the auditor re-add the figures.</p>
                 </div>
                 <form action={base} method="get" className="flex items-end gap-2 text-sm">
-                    <label className="space-y-1"><span className="block text-xs text-slate-500">From</span><input type="date" name="from" defaultValue={from} className="h-9 rounded-md border border-slate-300 px-2" /></label>
-                    <label className="space-y-1"><span className="block text-xs text-slate-500">To</span><input type="date" name="to" defaultValue={to} className="h-9 rounded-md border border-slate-300 px-2" /></label>
+                    <div className="space-y-1"><span className="block text-xs text-slate-600">From</span><DatePick name="from" defaultValue={from} aria-label="From" className="w-40" /></div>
+                    <div className="space-y-1"><span className="block text-xs text-slate-600">To</span><DatePick name="to" defaultValue={to} aria-label="To" className="w-40" /></div>
                     <button type="submit" className="h-9 rounded-md border border-slate-300 px-3 hover:bg-slate-50">Show</button>
                 </form>
             </div>

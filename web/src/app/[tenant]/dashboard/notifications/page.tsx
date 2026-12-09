@@ -3,6 +3,7 @@ import { requireTenant } from "@/lib/auth/session";
 import { notificationsFor } from "@/lib/notifications/queries";
 import { markAllReadAction, openNotificationAction } from "@/lib/notifications/actions";
 import { Button } from "@/components/ui/button";
+import { momentIn } from "@/lib/format";
 
 export const metadata = { title: "Notifications | MOTION Workshop Manager" };
 
@@ -16,7 +17,7 @@ export default async function NotificationsPage({ params }: { params: Promise<{ 
     const { db, membership, tenant } = await requireTenant(slug);
     const notes = await notificationsFor(db, membership.id);
     const unread = notes.filter((n) => !n.readAt).length;
-    const when = (d: Date) => d.toLocaleString("en-GB", { timeZone: tenant.timezone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    const when = (d: Date) => momentIn(d, tenant.timezone);
 
     return (
         <div className="mx-auto max-w-3xl space-y-4">

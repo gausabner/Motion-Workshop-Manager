@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { creditNoteError } from "@/lib/documents/settlement";
 import { routeLead } from "@/lib/fleet/crew";
 import { revalidatePath } from "next/cache";
 import type { DocumentType, JobStatus } from "@prisma/client";
@@ -9,7 +10,7 @@ import { assertCan } from "@/lib/auth/permissions";
 import { type ActionState, fromZod, str } from "@/lib/forms";
 import { saveDocumentSchema } from "@/lib/documents/schema";
 import { allocateNumber } from "@/lib/documents/numbering";
-import { existingConversion } from "@/lib/documents/convert";
+import { existingConversion, jobCarried } from "@/lib/documents/convert";
 import { deleteDocument, NotDeletable } from "@/lib/documents/remove";
 import { businessToday } from "@/lib/tenant/today";
 import { parseLocalDateTime } from "@/lib/diary/time";
@@ -315,19 +316,19 @@ export async function processDocument(slug: string, id: string, _prev: ActionSta
 }
 
 /** Reverse a processed document. The number is kept so the sequence stays auditable. */
-export async function voidDocument(slug: string, id: string, formData: FormData): Promise<void> {
+export async function voidDocument(slug: string, id: string, formData: FormData): Promise<{ ok: false; message: string } | void> {
     const ctx = await requireTenant(slug);
     assertCan(ctx.membership, "documents:void");
     const { db, tenant, user } = ctx;
     const reason = (formData.get("voidReason") as string | null)?.trim();
-    if (!reason) throw new Error("Enter a reason for voiding this document.");
+    if (!reason) return { ok: false, message: "Enter a reason for voiding this document." };
 
     const doc = await db.document.findUnique({ where: { id }, select: { state: true } });
-    if (!doc) throw new Error("This document no longer exists. Refresh the page.");
-    if (doc.state === "VOID") throw new Error("This has already been voided.");
+    if (!doc) return { ok: false, message: "This document no longer exists. Refresh the page." };
+    if (doc.state === "VOID") return { ok: false, message: "This has already been voided." };
     // Derived, not stored: any posted payment allocated here blocks the void.
     const allocated = await db.paymentAllocation.aggregate({ where: { documentId: id, payment: { state: "PROCESSED" } }, _sum: { amount: true } });
-    if ((allocated._sum.amount?.toNumber() ?? 0) !== 0) throw new Error("Payments are allocated to this document. Refund or reallocate them first.");
+    if ((allocated._sum.amount?.toNumber() ?? 0) !== 0) return { ok: false, message: "Payments are allocated to this document. Refund or reallocate them first." };
 
     await db.$transaction(async (tx) => {
         await tx.document.update({ where: { id }, data: { state: "VOID", voidedAt: new Date(), voidReason: reason, jobStatus: null } });
@@ -359,13 +360,14 @@ async function cloneInto(ctx: TenantContext, sourceId: string, toType: DocumentT
             // one wearing the same number.
             if (already) return { id: already };
         }
-        const jobNumber = JOB_LIKE.has(toType) ? (source.jobNumber ?? (await allocateNumber(tx, tenant.id, "JOB"))) : source.jobNumber;
+        const job = jobCarried(source, toType, opts.link);
+        const jobNumber = job.allocate ? await allocateNumber(tx, tenant.id, "JOB") : job.jobNumber;
         const doc = await tx.document.create({
             data: {
                 tenantId: tenant.id,
                 type: toType,
                 state: "DRAFT",
-                jobStatus: JOB_LIKE.has(toType) ? (source.jobStatus ?? "BOOKED_IN") : null,
+                jobStatus: job.jobStatus,
                 jobNumber,
                 customerId: source.customerId,
                 isCashSale: source.isCashSale,
@@ -453,9 +455,8 @@ export async function createCreditNote(slug: string, id: string): Promise<void> 
     assertCan(ctx.membership, "documents:write");
     const source = await ctx.db.document.findUnique({ where: { id }, select: { state: true, type: true } });
     if (!source) throw new Error("This document no longer exists. Refresh the page.");
-    if (source.state !== "PROCESSED" || !["INVOICE", "CASH_SALE"].includes(source.type)) {
-        throw new Error("Only a processed invoice can be credited.");
-    }
+    const refused = creditNoteError(source.state, source.type);
+    if (refused) throw new Error(refused);
     const newId = await cloneInto(ctx, id, "CREDIT", { link: true, negate: true });
     redirect(editorPath(slug, newId));
 }

@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { Download, FileText, LineChart } from "lucide-react";
 import { requireTenant } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
+import { AccessDenied } from "@/components/layout/AccessDenied";
 import { startOfMonth, toZoned, addDays } from "@/lib/diary/time";
 import { BUSINESS_TITLES, type BusinessReport } from "@/lib/exports/business";
 import { TERM, tabTitle } from "@/lib/copy/terms";
+import { DatePick } from "@/components/ui/date-pick";
 
 export const metadata = { title: tabTitle(TERM.managementReports) };
 
@@ -30,7 +31,8 @@ type Card = { name: BusinessReport; blurb: string; asAt?: boolean; show: boolean
 export default async function BusinessReportsPage({ params, searchParams }: { params: Promise<{ tenant: string }>; searchParams: Promise<{ from?: string; to?: string }> }) {
     const [{ tenant: slug }, sp] = await Promise.all([params, searchParams]);
     const { tenant, membership } = await requireTenant(slug);
-    if (!can(membership, "reports:view")) notFound();
+    if (!can(membership, "reports:view"))
+        return <AccessDenied tenant={slug} group={membership.group} needs="see reports" />;
 
     const money = can(membership, "documents:see_cost");
     const stock = money && can(membership, "products:write");
@@ -83,8 +85,8 @@ export default async function BusinessReportsPage({ params, searchParams }: { pa
                     <p className="text-sm text-slate-500">Download the CSV to sort and filter in a spreadsheet, or the PDF to print.</p>
                 </div>
                 <form action={base} method="get" className="flex items-end gap-2 text-sm">
-                    <label className="space-y-1"><span className="block text-xs text-slate-500">From</span><input type="date" name="from" defaultValue={from} className="h-9 rounded-md border border-slate-300 px-2" /></label>
-                    <label className="space-y-1"><span className="block text-xs text-slate-500">To</span><input type="date" name="to" defaultValue={to} className="h-9 rounded-md border border-slate-300 px-2" /></label>
+                    <div className="space-y-1"><span className="block text-xs text-slate-600">From</span><DatePick name="from" defaultValue={from} aria-label="From" className="w-40" /></div>
+                    <div className="space-y-1"><span className="block text-xs text-slate-600">To</span><DatePick name="to" defaultValue={to} aria-label="To" className="w-40" /></div>
                     <button type="submit" className="h-9 rounded-md border border-slate-300 px-3 hover:bg-slate-50">Show</button>
                 </form>
             </div>

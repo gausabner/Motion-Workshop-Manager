@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { SelectField, TextField } from "@/components/forms/fields";
 import { initialActionState } from "@/lib/forms";
 import { addTimeEntry, deleteTimeEntry, stopClockFor } from "@/lib/time/actions";
+import { useConfirm } from "@/components/ui/confirm";
 
 /** Correcting the clock from the counter: add forgotten time, remove a mistake, stop a clock left running. */
 export function AddTimeForm({ tenant, documentId, mechanics }: { tenant: string; documentId: string; mechanics: { id: string; name: string }[] }) {
@@ -31,14 +32,16 @@ export function AddTimeForm({ tenant, documentId, mechanics }: { tenant: string;
 }
 
 export function DeleteTimeButton({ tenant, entryId }: { tenant: string; entryId: string }) {
-    const [confirming, setConfirming] = useState(false);
     const [pending, start] = useTransition();
-    if (!confirming) return <button type="button" onClick={() => setConfirming(true)} className="relative hit-area text-slate-500 hover:text-red-600" aria-label="Remove this time"><Trash2 className="w-4 h-4" /></button>;
+    const ask = useConfirm();
+    async function remove() {
+        const yes = await ask({ title: "Remove this time?", description: "The hours come off the job and off the mechanic's timesheet.", confirm: "Remove the time", cancel: "Keep it", tone: "danger" });
+        if (yes) start(() => deleteTimeEntry(tenant, entryId));
+    }
     return (
-        <span className="inline-flex items-center gap-2 text-xs">
-            <button type="button" disabled={pending} onClick={() => start(() => deleteTimeEntry(tenant, entryId))} className="font-medium text-red-700 hover:underline">Remove</button>
-            <button type="button" onClick={() => setConfirming(false)} className="text-slate-500">Keep</button>
-        </span>
+        <button type="button" onClick={remove} disabled={pending} className="relative hit-area text-slate-600 hover:text-red-700 disabled:opacity-60" aria-label="Remove this time">
+            <Trash2 className="w-4 h-4" aria-hidden />
+        </button>
     );
 }
 

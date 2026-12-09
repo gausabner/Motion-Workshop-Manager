@@ -1,15 +1,22 @@
 "use client";
 
+import { Segmented } from "@/components/ui/segmented";
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import type { UserGroup } from "@prisma/client";
 import { Check, Copy, KeyRound, MessageCircle, Mail, UserPlus } from "lucide-react";
+import { Field as UiField, FieldLabel } from "@ui-sdk/react/field";
 import { Button } from "@/components/ui/button";
+import { Choice } from "@/components/ui/choice";
 import { GROUP_LABELS, GRANTABLE, can } from "@/lib/auth/permissions";
 import { createMemberAction, inviteMemberAction, issuePasswordResetAction, revokeInvitationAction, updateMemberAction, type InviteResult } from "@/lib/team/actions";
 import type { PendingInvitation, TeamMember } from "@/lib/team/queries";
 import { Notice } from "@/components/ui/notice";
+import { dateShortIn } from "@/lib/format";
+import { SaveStatus } from "@/components/ui/save-status";
 
 const field = "h-8 rounded-sm border border-slate-300 px-2 text-sm bg-white";
+const groupOptions = (groups: readonly UserGroup[]) => groups.map((g) => ({ value: g, label: GROUP_LABELS[g] }));
 const heading = "text-[11px] font-semibold uppercase tracking-wider text-slate-500";
 
 /**
@@ -38,7 +45,7 @@ export function TeamManager({
                 <ul className="divide-y divide-slate-100">
                     {members.map((m) => <MemberRow key={m.id} tenant={tenant} member={m} groups={groups} isSelf={m.id === selfId} />)}
                 </ul>
-                <p className="px-4 py-2 border-t text-[11px] text-slate-500">
+                <p className="px-4 py-2 border-t text-xs text-slate-500">
                     Mechanics clock on from their phones and can be given jobs. &ldquo;On diary&rdquo; gives someone a lane in the booking diary. Switching someone off keeps everything they did, but they can no longer sign in to this workshop.
                 </p>
             </section>
@@ -58,19 +65,14 @@ function Invite({ tenant, groups }: { tenant: string; groups: UserGroup[] }) {
             {/* Two ways in, because a workshop has two situations: an apprentice
                 standing at the counter with no email worth checking, and a
                 bookkeeper who will set themselves up on Monday. */}
-            <div className="flex gap-1 border-b bg-white px-4 pt-3">
-                {(["invite", "create"] as const).map((m) => (
-                    <button
-                        key={m}
-                        type="button"
-                        onClick={() => setMode(m)}
-                        className={`-mb-px border-b px-3 py-1.5 text-xs font-medium ${
-                            mode === m ? "border-teal-700 text-teal-800" : "border-transparent text-slate-500 hover:text-slate-700"
-                        }`}
-                    >
-                        {m === "invite" ? "Send an invitation" : "Create them now"}
-                    </button>
-                ))}
+            <div className="border-b bg-white px-4 py-3">
+                <Segmented
+                    label="How to add them"
+                    value={mode}
+                    onValueChange={setMode}
+                    options={[{ value: "invite", label: "Send an invitation" }, { value: "create", label: "Create them now" }]}
+                    itemClassName="text-xs"
+                />
             </div>
             {mode === "create" && <CreateMember tenant={tenant} groups={groups} />}
 
@@ -85,11 +87,9 @@ function Invite({ tenant, groups }: { tenant: string; groups: UserGroup[] }) {
                 })}
             >
                 <label className="space-y-1 text-xs text-slate-500 sm:col-span-4"><span>Email</span><input name="email" type="email" required className={`${field} w-full`} placeholder="name@example.com" /></label>
-                <label className="space-y-1 text-xs text-slate-500 sm:col-span-3"><span>Role</span>
-                    <select name="group" defaultValue="MECHANIC" className={`${field} w-full`}>
-                        {groups.map((g) => <option key={g} value={g}>{GROUP_LABELS[g]}</option>)}
-                    </select>
-                </label>
+                <UiField className="space-y-1 text-xs text-slate-600 sm:col-span-3"><FieldLabel>Role</FieldLabel>
+                    <Choice name="group" defaultValue="MECHANIC" options={groupOptions(groups)} className="w-full" />
+                </UiField>
                 <label className="space-y-1 text-xs text-slate-500 sm:col-span-3"><span>Mobile (optional, for WhatsApp)</span><input name="mobile" type="tel" className={`${field} w-full`} /></label>
                 <div className="flex sm:col-span-2 sm:justify-end">
                     <Button type="submit" className="h-11 w-full bg-teal-700 hover:bg-teal-800 sm:h-8 sm:w-auto" disabled={pending}><UserPlus className="w-3.5 h-3.5 mr-1" />{pending ? "…" : "Invite"}</Button>
@@ -119,7 +119,7 @@ function InvitationRow({ tenant, invitation }: { tenant: string; invitation: Pen
         <li className="flex items-center justify-between px-4 py-2 text-sm">
             <span>
                 <span className="font-medium text-slate-700">{invitation.email}</span>
-                <span className="text-slate-500"> · {GROUP_LABELS[invitation.group]} · invited by {invitation.invitedBy.firstName}, link valid until {invitation.expiresAt.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
+                <span className="text-slate-500"> · {GROUP_LABELS[invitation.group]} · invited by {invitation.invitedBy.firstName}, link valid until {dateShortIn(invitation.expiresAt, "Africa/Windhoek")}</span>
             </span>
             <Button type="button" size="sm" variant="outline" className="h-7" disabled={pending} onClick={() => start(() => revokeInvitationAction(tenant, invitation.id))}>Cancel invite</Button>
         </li>
@@ -154,9 +154,14 @@ function MemberRow({ tenant, member, groups, isSelf }: { tenant: string; member:
                     <p className={`text-sm font-medium truncate ${inactive ? "text-slate-500" : "text-slate-800"}`}>{member.user.firstName} {member.user.lastName}{isSelf && <span className="text-slate-500 font-normal"> (you)</span>}</p>
                     <p className="text-xs text-slate-500 truncate">{member.user.email}</p>
                 </div>
-                <select name="group" defaultValue={member.group} disabled={isSelf} className={`${field} col-span-3`} aria-label={`Role, ${member.user.firstName} ${member.user.lastName}`}>
-                    {editableGroups.map((g) => <option key={g} value={g}>{GROUP_LABELS[g]}</option>)}
-                </select>
+                <Choice
+                    name="group"
+                    defaultValue={member.group}
+                    disabled={isSelf}
+                    options={groupOptions(editableGroups)}
+                    className="col-span-3 w-auto"
+                    aria-label={`Role, ${member.user.firstName} ${member.user.lastName}`}
+                />
                 {isSelf && <input type="hidden" name="group" value={member.group} />}
                 {/* Each box names its person, so "Mechanic" read four times down the list says whose it is. */}
                 <div className="col-span-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600 pointer-coarse:gap-y-2">
@@ -177,7 +182,16 @@ function MemberRow({ tenant, member, groups, isSelf }: { tenant: string; member:
                     service advisor, who has it anyway, is noise that makes the
                     real one easier to miss. */}
                 <div className="col-span-12 flex flex-wrap items-center gap-3 pt-1 text-xs">
-                    <ResetPassword tenant={tenant} membershipId={member.id} name={member.user.firstName} />
+                    {/* Your own row changes your password directly. A reset link for yourself would
+                        also mark your account "must change", and every screen becomes that form. */}
+                    {isSelf ? (
+                        <Link href={`/${tenant}/change-password`} className="inline-flex items-center gap-1 text-slate-500 hover:text-teal-700">
+                            <KeyRound className="h-3.5 w-3.5" />
+                            Change your password
+                        </Link>
+                    ) : (
+                        <ResetPassword tenant={tenant} membershipId={member.id} name={member.user.firstName} />
+                    )}
                 </div>
 
                 {grantsOnOffer.length > 0 && (
@@ -197,7 +211,7 @@ function MemberRow({ tenant, member, groups, isSelf }: { tenant: string; member:
                         ))}
                     </div>
                 )}
-                {message && <p className={`col-span-12 text-xs ${message.ok ? "text-teal-700" : "text-red-600"}`} role={message.ok ? "status" : "alert"}>{message.text}</p>}
+                <SaveStatus status={message} className="col-span-12 text-xs" />
             </form>
         </li>
     );
@@ -231,7 +245,7 @@ function ResetPassword({ tenant, membershipId, name }: { tenant: string; members
                         <span className="ml-1">{copied ? "Copied" : "Copy"}</span>
                     </Button>
                 </div>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-xs text-slate-500">
                     Give it to them directly. Once this box is closed the link cannot be shown again.
                 </p>
                 <button type="button" onClick={() => setIssued(null)} className="text-[11px] font-medium text-teal-700 underline">
@@ -309,25 +323,25 @@ function CreateMember({ tenant, groups }: { tenant: string; groups: UserGroup[] 
             <label className="space-y-1 text-xs text-slate-500 sm:col-span-3"><span>Last name</span><input name="lastName" required className={`${field} w-full`} /></label>
             <label className="space-y-1 text-xs text-slate-500 sm:col-span-6"><span>Email</span><input name="email" type="email" required className={`${field} w-full`} placeholder="name@example.com" /></label>
             <label className="space-y-1 text-xs text-slate-500 sm:col-span-4"><span>Mobile (optional)</span><input name="mobile" type="tel" className={`${field} w-full`} /></label>
-            <label className="space-y-1 text-xs text-slate-500 sm:col-span-4"><span>Role</span>
-                <select name="group" defaultValue="MECHANIC" className={`${field} w-full`}>
-                    {groups.map((g) => <option key={g} value={g}>{GROUP_LABELS[g]}</option>)}
-                </select>
-            </label>
+            <UiField className="space-y-1 text-xs text-slate-600 sm:col-span-4"><FieldLabel>Role</FieldLabel>
+                <Choice name="group" defaultValue="MECHANIC" options={groupOptions(groups)} className="w-full" />
+            </UiField>
 
-            <div className="space-y-1 text-xs text-slate-500 sm:col-span-4">
-                <span>How they get in</span>
-                <select value={how} onChange={(e) => setHow(e.target.value as "password" | "link")} className={`${field} w-full`}>
-                    <option value="password">I will set a first password</option>
-                    <option value="link">Give me a link for them</option>
-                </select>
-            </div>
+            <UiField className="space-y-1 text-xs text-slate-600 sm:col-span-4">
+                <FieldLabel>How they get in</FieldLabel>
+                <Choice
+                    value={how}
+                    onValueChange={(next) => setHow(next as "password" | "link")}
+                    options={[{ value: "password", label: "I will set a first password" }, { value: "link", label: "Give me a link for them" }]}
+                    className="w-full"
+                />
+            </UiField>
 
             {how === "password" && (
                 <label className="space-y-1 text-xs text-slate-500 sm:col-span-8">
                     <span>First password</span>
                     <input name="password" type="text" minLength={8} required className={`${field} w-full`} />
-                    <span className="block text-[11px] text-slate-500">
+                    <span className="block text-xs text-slate-500">
                         They must change it the first time they sign in, so this one stops working immediately.
                     </span>
                 </label>

@@ -44,46 +44,67 @@ export function SidebarNav({
     reports,
     cost,
     manages,
+    messages = true,
+    settings = true,
+    receipts = true,
+    parts = true,
+    write = true,
     features,
 }: {
     base: string;
     reports: boolean;
     cost: boolean;
     manages: boolean;
+    /**
+     * Whether this person may open Messages, any settings page, and the
+     * receipts list. Each mirrors the check the page itself makes, so the menu
+     * never offers a screen that answers "This needs permission" — a mechanic
+     * was offered Settings, Messages and Reports, and every one was a wall.
+     */
+    messages?: boolean;
+    settings?: boolean;
+    receipts?: boolean;
+    /** Whether this person maintains products and suppliers: purchasing and suppliers need it, not merely seeing costs. */
+    parts?: boolean;
+    /** Whether this person creates or edits job cards: lending a courtesy car needs it. */
+    write?: boolean;
     /** What the workshop's plan includes. A screen outside it is not offered at all. */
     features: Feature[];
 }) {
     const pathname = usePathname();
     const id = useId();
     const has = (f: Feature) => features.includes(f);
+    const fleet = has("jobFlow");
 
     const groups: Group[] = [
         {
             label: "Today",
             items: [
                 { href: `${base}/dashboard`, label: "Dashboard", icon: LayoutDashboard, exact: true },
+                // An organisation's day starts from where each vehicle is.
+                { href: `${base}/dashboard/flow`, label: "On site", icon: MapPin, feature: "jobFlow", show: fleet },
                 { href: `${base}/dashboard/schedule`, label: "Booking diary", icon: CalendarDays },
                 { href: `${base}/dashboard/reminders`, label: "Reminders", icon: Bell, feature: "reminders" },
-                { href: `${base}/dashboard/messages`, label: "Messages", icon: Megaphone },
+                { href: `${base}/dashboard/messages`, label: "Messages", icon: Megaphone, show: messages },
             ],
         },
         {
             label: "Work",
             items: [
                 { href: `${base}/dashboard/jobs`, label: "Job cards", icon: ClipboardList, also: [`${base}/dashboard/inspections`] },
-                { href: `${base}/dashboard/flow`, label: "On site", icon: MapPin, feature: "jobFlow" },
                 { href: `${base}/dashboard/transactions`, label: TERM.transactions, icon: ListChecks, also: [`${base}/dashboard/documents`, `${base}/dashboard/invoices`] },
                 { href: `${base}/dashboard/customers`, label: "Customers", icon: Users },
                 { href: `${base}/dashboard/vehicles`, label: "Vehicles", icon: Car },
-                { href: `${base}/dashboard/loan-cars`, label: "Courtesy cars", icon: CarFront, feature: "loanCars" },
+                { href: `${base}/dashboard/loan-cars`, label: "Courtesy cars", icon: CarFront, show: write, feature: "loanCars" },
             ],
         },
         {
-            label: "Money",
+            // An organisation takes no money from customers: no receipts, debtors or profit, only its reports.
+            label: fleet ? "Reports" : "Money",
             items: [
-                { href: `${base}/dashboard/payments`, label: "Receipts", icon: Wallet },
-                { href: `${base}/dashboard/reports/receivables`, label: TERM.debtors, icon: Receipt, show: reports },
-                { href: `${base}/dashboard/reports/margin`, label: "Profit", icon: TrendingUp, show: reports },
+                { href: `${base}/dashboard/payments`, label: "Receipts", icon: Wallet, show: receipts && !fleet },
+                { href: `${base}/dashboard/reports/receivables`, label: TERM.debtors, icon: Receipt, show: reports && !fleet },
+                { href: `${base}/dashboard/reports/margin`, label: "Profit", icon: TrendingUp, show: reports && cost && !fleet },
                 { href: `${base}/dashboard/reports/labour`, label: "Mechanic time", icon: Timer, show: reports },
                 { href: `${base}/dashboard/reports`, label: "All reports", icon: FileBarChart, show: reports },
             ],
@@ -93,14 +114,14 @@ export function SidebarNav({
             items: [
                 { href: `${base}/dashboard/products`, label: "Products", icon: Package, show: cost, feature: "stock" },
                 { href: `${base}/dashboard/requisitions`, label: "Requisitions", icon: PackageCheck, feature: "requisitions" },
-                { href: `${base}/dashboard/purchasing`, label: TERM.purchasing, icon: Truck, show: cost, feature: "purchasing" },
-                { href: `${base}/dashboard/suppliers`, label: "Suppliers", icon: Building2, show: cost, feature: "purchasing" },
+                { href: `${base}/dashboard/purchasing`, label: TERM.purchasing, icon: Truck, show: cost && parts, feature: "purchasing" },
+                { href: `${base}/dashboard/suppliers`, label: "Suppliers", icon: Building2, show: cost && parts, feature: "purchasing" },
             ],
         },
         {
             label: "Setup",
             items: [
-                { href: `${base}/dashboard/settings`, label: "Settings", icon: Settings },
+                { href: `${base}/dashboard/settings`, label: "Settings", icon: Settings, show: settings },
                 { href: `${base}/dashboard/settings/users`, label: "Team", icon: Wrench, show: manages },
             ],
         },

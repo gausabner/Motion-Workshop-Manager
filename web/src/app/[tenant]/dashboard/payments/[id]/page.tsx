@@ -40,7 +40,7 @@ export default async function PaymentPage({ params, searchParams }: { params: Pr
                     <Wallet className="w-6 h-6 text-slate-400 mt-0.5" />
                     <div>
                         <h1 className="text-xl font-bold text-slate-800 leading-tight flex items-center gap-3 flex-wrap">
-                            Receipt {payment.number ?? ""}
+                            {payment.direction === "REFUND" ? "Refund" : "Receipt"} {payment.number ?? ""}
                             <PaymentStatePill state={payment.state} />
                         </h1>
                         <p className="text-xs text-slate-500 flex items-center gap-3 flex-wrap mt-0.5">

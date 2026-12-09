@@ -52,16 +52,3 @@ export function dayHeading(day: string, style: "long" | "short" = "long"): strin
         month: style === "long" ? "long" : "short",
     });
 }
-
-/**
- * Keep receiving a pointer's moves once it leaves the element. Can throw when
- * the pointer is already gone (released between events, or a stylus lifted),
- * and a drag that fails to capture should still work — just less smoothly.
- */
-export function capture(e: { currentTarget: EventTarget; pointerId: number }): void {
-    try {
-        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    } catch {
-        // Not fatal: moves over the element itself still arrive.
-    }
-}

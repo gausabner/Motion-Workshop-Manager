@@ -1,6 +1,7 @@
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { Slot } from "radix-ui"
+import { Button as Base } from "@ui-sdk/react/button"
 
 import { cn } from "@/lib/utils"
 
@@ -38,27 +39,36 @@ const buttonVariants = cva(
   }
 )
 
+/**
+ * A button on ui-sdk's Button, so an agent can find and press it and a running
+ * press shows as busy. Unlike ui-sdk's default, a button with no `type` submits
+ * its form, as a native button does. `asChild` keeps Radix's Slot for links.
+ */
 function Button({
   className,
   variant = "default",
   size = "default",
   asChild = false,
+  type = "submit",
   ...props
-}: React.ComponentProps<"button"> &
+}: Omit<React.ComponentProps<typeof Base>, "className"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean
+    className?: string
   }) {
-  const Comp = asChild ? Slot.Root : "button"
-
-  return (
-    <Comp
-      data-slot="button"
-      data-variant={variant}
-      data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
-      {...props}
-    />
-  )
+  const classes = cn(buttonVariants({ variant, size, className }))
+  if (asChild) {
+    return (
+      <Slot.Root
+        data-slot="button"
+        data-variant={variant}
+        data-size={size}
+        className={classes}
+        {...(props as React.ComponentProps<typeof Slot.Root>)}
+      />
+    )
+  }
+  return <Base data-variant={variant} data-size={size} type={type} className={classes} {...props} />
 }
 
 export { Button, buttonVariants }

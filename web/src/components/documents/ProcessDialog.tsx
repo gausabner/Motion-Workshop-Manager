@@ -3,15 +3,19 @@
 import { useActionState, useMemo, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { fieldClass } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, type DialogControl } from "@/components/ui/dialog";
 import { initialActionState } from "@/lib/forms";
 import { processDocument } from "@/lib/documents/actions";
 import { promptFor, suggestNextService } from "@/lib/documents/process-prompt";
 import { DOCUMENT_TYPE_LABELS } from "@/lib/documents/types";
-import { dateInput, money } from "@/lib/format";
+import { dateInput, greetingName, money } from "@/lib/format";
 import type { DocumentRecord } from "@/lib/documents/queries";
+import { DatePick } from "@/components/ui/date-pick";
+import { Field as UiField, FieldLabel } from "@ui-sdk/react/field";
 
-const input = "h-9 w-full rounded-md border border-input bg-white px-2 text-sm tabular-nums focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-teal-500";
+const input = cn(fieldClass, "h-9 px-2 tabular-nums");
 
 /**
  * Processing, with the questions that make sense for what is being processed
@@ -19,8 +23,10 @@ const input = "h-9 w-full rounded-md border border-input bg-white px-2 text-sm t
  * cannot be undone except by a credit note.
  */
 /** `disabled` while the editor holds unsaved changes: processing acts on what is saved, not on what is on screen. */
-export function ProcessDialog({ tenant, doc, disabled = false, inMenu = false }: { tenant: string; doc: DocumentRecord; disabled?: boolean; inMenu?: boolean }) {
-    const [open, setOpen] = useState(false);
+export function ProcessDialog({ tenant, doc, disabled = false, control }: { tenant: string; doc: DocumentRecord; disabled?: boolean; control?: DialogControl }) {
+    const [ownOpen, setOwnOpen] = useState(false);
+    const open = control?.open ?? ownOpen;
+    const setOpen = control?.onOpenChange ?? setOwnOpen;
     const [state, action, pending] = useActionState(processDocument.bind(null, tenant, doc.id), initialActionState);
     const kind = promptFor(doc.type, !!doc.vehicle);
     const last = doc.vehicle?.odometer ?? null;
@@ -41,29 +47,32 @@ export function ProcessDialog({ tenant, doc, disabled = false, inMenu = false }:
     return (
         <>
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogTrigger disabled={disabled} focusableWhenDisabled render={inMenu ? <Button type="button" size="sm" variant="ghost" className="w-full justify-start" /> : <Button type="button" size="sm" />}>
-                    <CheckCircle2 className="w-4 h-4 mr-1" aria-hidden="true" />Process
-                </DialogTrigger>
-                <DialogContent className="sm:max-w-lg">
+                {!control && (
+                    <DialogTrigger disabled={disabled} focusableWhenDisabled render={<Button type="button" size="sm" />}>
+                        <CheckCircle2 className="w-4 h-4 mr-1" aria-hidden="true" />Process
+                    </DialogTrigger>
+                )}
+                <DialogContent className="sm:max-w-lg" finalFocus={control?.finalFocus}>
                     <DialogHeader>
                         <DialogTitle>Process this {label}</DialogTitle>
                         <DialogDescription>
-                            It takes the next {label} number and its lines lock.
+                            {doc.jobNumber ? "Its lines lock." : `It is given its ${label} number and its lines lock.`}
+                            {doc.type === "INVOICE" || doc.type === "CASH_SALE" ? " The parts on it come off the shelf." : doc.type === "CREDIT" ? " The parts on it go back on the shelf." : " No stock or money moves until it is invoiced."}
                             {onAccount ? ` ${money(Math.abs(doc.total))} goes ${doc.type === "CREDIT" ? "back to" : "on"} ${doc.customer!.firstName}'s account.` : ""}
-                            {" "}Changing it afterwards takes a credit note.
+                            {doc.type === "INVOICE" || doc.type === "CASH_SALE" || doc.type === "CREDIT" ? " Changing it afterwards takes a credit note." : ""}
                         </DialogDescription>
                     </DialogHeader>
 
                     <form action={action} className="space-y-4">
                         {kind !== "none" && doc.vehicle && (
-                            <div className="space-y-3 rounded-md border border-slate-200 p-3">
+                            <div className="space-y-3 rounded-sm border border-slate-200 p-3">
                                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                                     {doc.vehicle.plate} · {kind === "service" ? "the service record" : "on arrival"}
                                 </p>
                                 <label className="block space-y-1">
                                     <span className="text-xs text-slate-600">Odometer{kind === "arrival" ? " (optional)" : ""}</span>
-                                    <input name="odometer" inputMode="numeric" value={odometer} onChange={(ev) => setOdometer(ev.target.value)} placeholder={last !== null ? `Last reading ${last.toLocaleString("en-NA")} km` : "km"} className={input} />
-                                    {e("odometer") && <span className="block text-xs text-red-600">{e("odometer")}</span>}
+                                    <input name="odometer" inputMode="numeric" value={odometer} onChange={(ev) => setOdometer(ev.target.value)} placeholder={last !== null ? `Last reading ${last.toLocaleString("en-NA")} km` : "km"} aria-invalid={e("odometer") ? true : undefined} className={input} />
+                                    {e("odometer") && <span className="block text-xs text-red-700">{e("odometer")}</span>}
                                 </label>
                                 {lower && (
                                     <label className="flex items-start gap-2 text-xs text-amber-900">
@@ -80,11 +89,11 @@ export function ProcessDialog({ tenant, doc, disabled = false, inMenu = false }:
                                                 <input name="nextServiceKm" inputMode="numeric" value={nextKm} onChange={(ev) => setNextKm(ev.target.value)} placeholder={suggestion.nextServiceKm ? suggestion.nextServiceKm.toLocaleString("en-NA") : "km"} className={input} />
                                                 {e("nextServiceKm") && <span className="block text-xs text-red-600">{e("nextServiceKm")}</span>}
                                             </label>
-                                            <label className="block space-y-1">
-                                                <span className="text-xs text-slate-600">Next service (date)</span>
-                                                <input name="nextServiceDate" type="date" value={nextDate} onChange={(ev) => setNextDate(ev.target.value)} className={input} />
-                                                {e("nextServiceDate") && <span className="block text-xs text-red-600">{e("nextServiceDate")}</span>}
-                                            </label>
+                                            <UiField className="block space-y-1" invalid={e("nextServiceDate") ? true : undefined}>
+                                                <FieldLabel className="block text-xs text-slate-600">Next service (date)</FieldLabel>
+                                                <DatePick name="nextServiceDate" value={nextDate} onValueChange={setNextDate} />
+                                                {e("nextServiceDate") && <span className="block text-xs text-red-700">{e("nextServiceDate")}</span>}
+                                            </UiField>
                                         </div>
                                         {(!nextKm || !nextDate) && (
                                             <button
@@ -99,16 +108,16 @@ export function ProcessDialog({ tenant, doc, disabled = false, inMenu = false }:
                                             </button>
                                         )}
                                         <div className="grid grid-cols-2 gap-3">
-                                            <label className="block space-y-1">
-                                                <span className="text-xs text-slate-600">Licence disc expires</span>
-                                                <input name="licenceExpiry" type="date" defaultValue={doc.vehicle.licenceExpiry ? dateInput(doc.vehicle.licenceExpiry) : ""} className={input} />
-                                            </label>
-                                            <label className="block space-y-1">
-                                                <span className="text-xs text-slate-600">Roadworthy expires</span>
-                                                <input name="roadworthyExpiry" type="date" defaultValue={doc.vehicle.roadworthyExpiry ? dateInput(doc.vehicle.roadworthyExpiry) : ""} className={input} />
-                                            </label>
+                                            <UiField className="block space-y-1">
+                                                <FieldLabel className="block text-xs text-slate-600">Licence disc expires</FieldLabel>
+                                                <DatePick name="licenceExpiry" defaultValue={doc.vehicle.licenceExpiry ? dateInput(doc.vehicle.licenceExpiry) : ""} />
+                                            </UiField>
+                                            <UiField className="block space-y-1">
+                                                <FieldLabel className="block text-xs text-slate-600">Roadworthy expires</FieldLabel>
+                                                <DatePick name="roadworthyExpiry" defaultValue={doc.vehicle.roadworthyExpiry ? dateInput(doc.vehicle.roadworthyExpiry) : ""} />
+                                            </UiField>
                                         </div>
-                                        <p className="text-[11px] text-slate-500">These go on the car&rsquo;s record and drive its reminders. Leave a renewal blank to keep what is on file.</p>
+                                        <p className="text-xs text-slate-500">These go on the car&rsquo;s record and drive its reminders. Leave a renewal blank to keep what is on file.</p>
                                     </>
                                 )}
                             </div>
@@ -117,7 +126,10 @@ export function ProcessDialog({ tenant, doc, disabled = false, inMenu = false }:
                         {state.message && !state.ok && <p className="text-sm text-red-600" role="alert">{state.message}</p>}
                         <div className="flex justify-end gap-2">
                             <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-                            <Button type="submit" size="sm" className="bg-teal-700 hover:bg-teal-800" disabled={pending}>
+                            <Button
+                                type="submit" size="sm" className="bg-teal-700 hover:bg-teal-800" disabled={pending}
+                                data-agent-confirm={`Processes this ${label}${doc.customer ? ` for ${greetingName(doc.customer)}` : ""}: it takes its number and counts in the books from then on`}
+                            >
                                 <CheckCircle2 className="w-4 h-4 mr-1" />{pending ? "Processing…" : `Process ${label}`}
                             </Button>
                         </div>

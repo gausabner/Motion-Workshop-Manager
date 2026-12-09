@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useActionState, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { Field as UiField, FieldLabel } from "@ui-sdk/react/field";
+import { Choice } from "@/components/ui/choice";
 import { Outcome, Panel, field } from "@/components/settings/council/shared";
 import { decideRequisitionAction, finaliseRequisitionAction, issueRequisitionAction, orderRequisitionAction, splitRequisitionAction } from "@/lib/requisitions/actions";
 import type { LedgerAction, LedgerRow } from "@/lib/requisitions/ledger";
@@ -123,7 +125,12 @@ function Decide({ tenant, view, onAnswer }: { tenant: string; view: RequisitionV
                 <span id={hint} className="font-normal text-slate-600">Needed to return it or reject it.</span>
             </label>
             <div className="flex flex-wrap items-center gap-2">
-                <Button type="submit" name="decision" value="APPROVED" formNoValidate size="sm" className={`h-9 bg-teal-700 hover:bg-teal-800 ${touch}`} disabled={pending}>Approve</Button>
+                <Button
+                    type="submit" name="decision" value="APPROVED" formNoValidate size="sm" className={`h-9 bg-teal-700 hover:bg-teal-800 ${touch}`} disabled={pending}
+                    data-agent-confirm={`Signs ${view.number ?? "this requisition"} as approved by you, as ${view.can.decide!.step.toLowerCase()}`}
+                >
+                    Approve
+                </Button>
                 <Button type="submit" name="decision" value="RETURNED" size="sm" variant="outline" className={`h-9 ${touch}`} disabled={pending}>Return for changes</Button>
                 <Button type="submit" name="decision" value="REJECTED" size="sm" variant="ghost" className={`h-9 text-slate-700 ${touch}`} disabled={pending}>Reject</Button>
                 <Outcome state={state} />
@@ -214,7 +221,12 @@ function Issue({ tenant, view, people, me, onAnswer }: { tenant: string; view: R
                 </p>
                 <p className="text-xs text-slate-600">{charged}, and comes off the shelf now. You sign as stores; {who.name} signs as the one who received them.</p>
                 <div className="flex flex-wrap items-center gap-2">
-                    <Button ref={confirmButton} type="submit" size="sm" className={`h-9 bg-teal-700 hover:bg-teal-800 ${touch}`} disabled={pending}>{pending ? "Issuing…" : "Confirm the issue"}</Button>
+                    <Button
+                        ref={confirmButton} type="submit" size="sm" className={`h-9 bg-teal-700 hover:bg-teal-800 ${touch}`} disabled={pending}
+                        data-agent-confirm={`Takes ${list(handing.map((h) => `${h.quantity} × ${h.line.description}`))} off the shelf and records them as handed to ${who.name}, signed by you as stores`}
+                    >
+                        {pending ? "Issuing…" : "Confirm the issue"}
+                    </Button>
                     <Button type="button" size="sm" variant="ghost" className={`h-9 ${touch}`} disabled={pending} onClick={() => setConfirming(false)}>Change it</Button>
                     <Outcome state={state} />
                 </div>
@@ -276,13 +288,16 @@ function Issue({ tenant, view, people, me, onAnswer }: { tenant: string; view: R
                         </label>
                     </div>
                 ) : (
-                    <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-700">
-                        Received by
-                        <select value={receiver.id} onChange={(e) => setReceiver((r) => ({ ...r, id: e.target.value }))} className={`${field} w-64 max-w-full font-normal ${touch}`}>
-                            <option value="" disabled>Choose who takes the parts</option>
-                            {team.map((p) => <option key={p.id} value={p.id}>{p.name}{p.payNumber ? ` · ${p.payNumber}` : ""}</option>)}
-                        </select>
-                    </label>
+                    <UiField className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-700">
+                        <FieldLabel>Received by</FieldLabel>
+                        <Choice
+                            value={receiver.id}
+                            onValueChange={(id) => setReceiver((r) => ({ ...r, id }))}
+                            placeholder="Choose who takes the parts"
+                            options={team.map((p) => ({ value: p.id, label: p.payNumber ? `${p.name} · ${p.payNumber}` : p.name }))}
+                            className={`w-64 max-w-full font-normal ${touch}`}
+                        />
+                    </UiField>
                 )}
                 <button
                     type="button"
@@ -318,7 +333,12 @@ function Finalise({ tenant, view, step, label: box, onAnswer }: { tenant: string
                 Comment, if any
                 <input name="comment" maxLength={300} className={`${field} w-full font-normal ${touch}`} />
             </label>
-            <Button type="submit" size="sm" className={`h-9 bg-teal-700 hover:bg-teal-800 ${touch}`} disabled={pending}>{pending ? "Signing…" : `Sign as ${box.toLowerCase()}`}</Button>
+            <Button
+                type="submit" size="sm" className={`h-9 bg-teal-700 hover:bg-teal-800 ${touch}`} disabled={pending}
+                data-agent-confirm={`Signs ${view.number ?? "this requisition"} in your name, as ${box.toLowerCase()}`}
+            >
+                {pending ? "Signing…" : `Sign as ${box.toLowerCase()}`}
+            </Button>
             <Outcome state={state} />
         </form>
     );

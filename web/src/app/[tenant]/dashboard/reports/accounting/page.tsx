@@ -1,13 +1,14 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { Download, FileSpreadsheet } from "lucide-react";
 import { requireTenant } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
+import { AccessDenied } from "@/components/layout/AccessDenied";
 import { exportCounts } from "@/lib/accounting/queries";
 import { accountingSettings } from "@/lib/settings/schema";
 import { startOfMonth, toZoned, addDays } from "@/lib/diary/time";
 import { dateShort, money } from "@/lib/format";
 import { TERM, tabTitle } from "@/lib/copy/terms";
+import { DatePick } from "@/components/ui/date-pick";
 
 export const metadata = { title: tabTitle(TERM.accountingExport) };
 
@@ -23,7 +24,8 @@ function endOfMonth(date: string): string {
 export default async function AccountingPage({ params, searchParams }: { params: Promise<{ tenant: string }>; searchParams: Promise<{ from?: string; to?: string }> }) {
     const [{ tenant: slug }, sp] = await Promise.all([params, searchParams]);
     const { db, tenant, membership } = await requireTenant(slug);
-    if (!can(membership, "reports:view") || !can(membership, "documents:see_cost")) notFound();
+    if (!can(membership, "reports:view") || !can(membership, "documents:see_cost"))
+        return <AccessDenied tenant={slug} group={membership.group} needs="see the accounting export" />;
 
     const today = toZoned(new Date(), tenant.timezone).day;
     const lastMonthEnd = addDays(startOfMonth(today), -1);
@@ -50,8 +52,8 @@ export default async function AccountingPage({ params, searchParams }: { params:
                     <p className="text-sm text-slate-500">One month at a time, as CSV. Nothing is sent anywhere: the file downloads to this computer for you to pass to your bookkeeper.</p>
                 </div>
                 <form action={base} method="get" className="flex items-end gap-2 text-sm">
-                    <label className="space-y-1"><span className="block text-xs text-slate-500">From</span><input type="date" name="from" defaultValue={from} className="h-9 rounded-md border border-slate-300 px-2" /></label>
-                    <label className="space-y-1"><span className="block text-xs text-slate-500">To</span><input type="date" name="to" defaultValue={to} className="h-9 rounded-md border border-slate-300 px-2" /></label>
+                    <div className="space-y-1"><span className="block text-xs text-slate-600">From</span><DatePick name="from" defaultValue={from} aria-label="From" className="w-40" /></div>
+                    <div className="space-y-1"><span className="block text-xs text-slate-600">To</span><DatePick name="to" defaultValue={to} aria-label="To" className="w-40" /></div>
                     <button type="submit" className="h-9 rounded-md border border-slate-300 px-3 hover:bg-slate-50">Show</button>
                 </form>
             </div>

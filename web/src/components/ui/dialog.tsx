@@ -24,6 +24,9 @@ function Dialog(props: React.ComponentProps<typeof Root>) {
 }
 
 const DialogTrigger = Trigger;
+
+/** Opens a dialog from somewhere that is not its trigger, such as a menu item; focus then goes to `finalFocus` on close. */
+export type DialogControl = { open: boolean; onOpenChange: (open: boolean) => void; finalFocus?: string };
 const DialogClose = Close;
 
 function DialogContent({

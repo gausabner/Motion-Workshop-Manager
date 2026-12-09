@@ -54,24 +54,24 @@ export function TemplateEditor({ tenant, kind, label, description, body: initial
             <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b bg-slate-50">
                 <div>
                     <h3 className="text-sm font-semibold text-slate-700">{label}</h3>
-                    <p className="text-[11px] text-slate-500">{description}</p>
+                    <p className="text-xs text-slate-500">{description}</p>
                 </div>
                 <div className="flex items-center gap-2">
                     <span className={`text-[10px] font-semibold uppercase tracking-[0.05em] ${custom ? "text-teal-700" : "text-slate-500"}`}>
                         {custom ? "Your wording" : "Standard wording"}
                     </span>
-                    {state.message && <span className={`text-xs ${state.ok ? "text-teal-700" : "text-red-600"}`}>{state.message}</span>}
+                    {state.message && <span role={state.ok ? "status" : "alert"} className={`text-xs ${state.ok ? "text-teal-700" : "text-red-600"}`}>{state.message}</span>}
                     {custom && (
                         <Button
                             type="button" size="sm" variant="ghost" className="h-7 text-slate-500" disabled={resetting}
                             onClick={() => startReset(async () => { await resetTemplate(tenant, kind); setBody(defaultBody); })}
                             title="Go back to the standard wording"
                         >
-                            <RotateCcw className="w-3.5 h-3.5 mr-1" />Reset
+                            <RotateCcw className="w-3.5 h-3.5 mr-1" />Reset<span className="sr-only"> {label}</span>
                         </Button>
                     )}
                     <Button type="submit" size="sm" className="h-7 bg-teal-700 hover:bg-teal-800" disabled={saving || body === initial}>
-                        <Save className="w-3.5 h-3.5 mr-1" />{saving ? "Saving…" : "Save"}
+                        <Save className="w-3.5 h-3.5 mr-1" />{saving ? "Saving…" : "Save"}<span className="sr-only"> {label}</span>
                     </Button>
                 </div>
             </div>
@@ -80,6 +80,8 @@ export function TemplateEditor({ tenant, kind, label, description, body: initial
                 <div className="space-y-2">
                     <textarea
                         ref={area} name="body" value={body} onChange={(e) => setBody(e.target.value)} rows={7}
+                        // Seven of these on one page: each says which message it is.
+                        aria-label={`${label} message`}
                         className="w-full rounded-sm border border-input bg-white px-2 py-1.5 font-mono text-xs leading-relaxed focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-teal-500"
                     />
                     {state.errors?.body && <p className="text-xs text-red-600">{state.errors.body[0]}</p>}
@@ -96,7 +98,7 @@ export function TemplateEditor({ tenant, kind, label, description, body: initial
                             {MERGE_FIELDS.map((f) => (
                                 <button
                                     key={f.key} type="button" onClick={() => insert(f.key)} title={`{{${f.key}}}`}
-                                    className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] text-slate-600 hover:border-teal-400 hover:text-teal-700"
+                                    className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-xs text-slate-600 hover:border-teal-400 hover:text-teal-700"
                                 >
                                     {f.label}
                                 </button>
@@ -109,7 +111,7 @@ export function TemplateEditor({ tenant, kind, label, description, body: initial
                     <div className="rounded-md border border-slate-200 bg-[#e7f7ee] p-3">
                         <p className="whitespace-pre-wrap break-words text-sm text-slate-800">{preview || <span className="italic text-slate-500">Nothing — this prints blank.</span>}</p>
                     </div>
-                    <p className="mt-1 text-[11px] text-slate-500">Sample customer and vehicle; your own workshop details.</p>
+                    <p className="mt-1 text-xs text-slate-500">Sample customer and vehicle; your own workshop details.</p>
                 </div>
             </div>
         </form>

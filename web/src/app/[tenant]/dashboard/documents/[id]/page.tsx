@@ -24,7 +24,7 @@ import { inspectionsForDocument } from "@/lib/inspections/queries";
 import { jobTime } from "@/lib/time/queries";
 import { diaryMechanics } from "@/lib/diary/queries";
 import { DOCUMENT_TYPE_LABELS, JOB_STATUS_LABELS } from "@/lib/documents/types";
-import { dateShort, money } from "@/lib/format";
+import { dateShort, money, momentIn } from "@/lib/format";
 import { tabTitle } from "@/lib/copy/terms";
 import { routeView } from "@/lib/fleet/queries";
 import { JobRoutePanel } from "@/components/fleet/JobRoutePanel";
@@ -77,7 +77,7 @@ export default async function DocumentPage({ params, searchParams }: { params: P
     const base = `/${slug}/dashboard`;
 
     return (
-        <div className="max-w-7xl mx-auto space-y-4 pb-16">
+        <div className={`max-w-7xl mx-auto space-y-4 ${doc.state === "DRAFT" ? "" : "pb-16"}`}>
             <ObjectHeader
                 icon={<FileText className="mt-0.5 h-6 w-6 shrink-0 text-slate-400" aria-hidden="true" />}
                 title={<>{DOCUMENT_TYPE_LABELS[doc.type]} {doc.number ?? (doc.jobNumber ? `· ${doc.jobNumber}` : "")}</>}
@@ -252,6 +252,15 @@ export default async function DocumentPage({ params, searchParams }: { params: P
                 <section className="border border-slate-200 rounded-sm bg-white">
                     <h2 className="px-4 py-2 border-b bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Status history</h2>
                     <ol className="divide-y divide-slate-100">
+                        {/* Older records moved a status without writing it down; the history ends where the job actually is. */}
+                        {doc.jobStatus && doc.statusEvents[0].toStatus !== doc.jobStatus && (
+                            <li className="px-4 py-2 text-sm flex items-center justify-between gap-4">
+                                <span>
+                                    {JOB_STATUS_LABELS[doc.statusEvents[0].toStatus]} → <strong className="font-medium">{JOB_STATUS_LABELS[doc.jobStatus]}</strong>
+                                </span>
+                                <span className="text-xs text-slate-500 whitespace-nowrap">Not recorded at the time</span>
+                            </li>
+                        )}
                         {doc.statusEvents.map((e) => (
                             <li key={e.id} className="px-4 py-2 text-sm flex items-center justify-between gap-4">
                                 <span>
@@ -273,7 +282,7 @@ export default async function DocumentPage({ params, searchParams }: { params: P
     );
 }
 
-const when = (d: Date) => d.toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Windhoek" });
+const when = (d: Date) => momentIn(d, "Africa/Windhoek");
 
 /** The one line a counter wants when the customer phones: did we send it, and did they look. */
 function DeliveryStrip({ messages }: { messages: Awaited<ReturnType<typeof listMessages>> }) {

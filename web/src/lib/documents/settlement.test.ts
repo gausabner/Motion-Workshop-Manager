@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clampAllocation, paymentPostingError, stateAfterAllocation, stateOnProcess, unallocatedAmount } from "./settlement";
+import { clampAllocation, creditNoteError, isPosted, paymentPostingError, stateAfterAllocation, stateOnProcess, unallocatedAmount } from "./settlement";
 
 test("a normal invoice is PROCESSED when posted", () => {
     assert.equal(stateOnProcess("INVOICE", 2518.5), "PROCESSED");
@@ -113,4 +113,21 @@ test("a credit note only absorbs negative allocations, down to its own outstandi
     assert.equal(clampAllocation(-890, -1000), -890);
     assert.equal(clampAllocation(-890, -400), -400);
     assert.equal(clampAllocation(-890, 400), 0);
+});
+
+test("a paid invoice can still be credited — the customer paid, then brought a part back", () => {
+    assert.equal(creditNoteError("CLOSED", "INVOICE"), null);
+    assert.equal(creditNoteError("PROCESSED", "INVOICE"), null);
+    assert.equal(creditNoteError("CLOSED", "CASH_SALE"), null);
+});
+
+test("drafts, voided invoices and other documents cannot be credited", () => {
+    assert.match(creditNoteError("DRAFT", "INVOICE")!, /processed/);
+    assert.match(creditNoteError("VOID", "INVOICE")!, /processed/);
+    assert.match(creditNoteError("PROCESSED", "CREDIT")!, /invoice or a cash sale/);
+    assert.match(creditNoteError("PROCESSED", "JOB_CARD")!, /invoice or a cash sale/);
+});
+
+test("posted means processed, paid or not", () => {
+    assert.deepEqual((["DRAFT", "PROCESSED", "CLOSED", "VOID"] as const).map(isPosted), [false, true, true, false]);
 });

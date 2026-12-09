@@ -83,6 +83,25 @@ export const reportTopics: Topic[] = [
         related: ["stock-on-hand", "for-the-owner"],
     },
     {
+        slug: "accounting-export",
+        group: "reports",
+        title: "Accounting export",
+        question: "How do I give the month's figures to our bookkeeper?",
+        answer: "Reports → Accounting export downloads a period as CSV. Nothing is sent anywhere: the file comes to this computer.",
+        screens: ["/dashboard/reports/accounting"],
+        blocks: [
+            { kind: "table", head: ["File", "What is in it"], rows: [
+                ["Sales", "Invoices, cash sales and credit notes, with the tax shown apart"],
+                ["Money in", "Receipts and refunds, with how each was paid"],
+                ["Purchases", "Supplier invoices received in the period"],
+                ["Money out", "What was paid to suppliers, and against which accounts"],
+            ] },
+            { kind: "p", text: "Sales also comes as a Xero import file and as a journal. The foot of the page states which accounts and tax type those two use." },
+            { kind: "note", text: "Every download is recorded in the transaction log, with who took it and for which period." },
+        ],
+        related: ["for-the-owner", "the-handoff"],
+    },
+    {
         slug: "the-handoff",
         group: "reports",
         title: "Accounting integration",

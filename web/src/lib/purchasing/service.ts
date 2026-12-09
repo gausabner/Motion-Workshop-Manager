@@ -134,7 +134,7 @@ export async function receiptFromOrder(tx: TenantTx, tenant: Tenant, membershipI
 
     const invoice = await tx.supplierInvoice.create({
         data: {
-            tenantId: tenant.id, supplierId: order.supplierId, supplierNumber: "", postDate, orderId: order.id,
+            tenantId: tenant.id, supplierId: order.supplierId, supplierNumber: null, postDate, orderId: order.id,
             taxName: tenant.taxName, taxRate: tenant.purchaseTaxRate, pricesIncludeTax: false, createdById: membershipId,
             note: order.number ? `Against order ${order.number}` : null,
         },
@@ -189,7 +189,7 @@ export async function saveInvoice(tx: TenantTx, tenant: Tenant, membershipId: st
     const products = await productSnapshot(tx, input.lines);
 
     const header = {
-        supplierId: input.supplierId, supplierNumber: input.supplierNumber.trim(), otherReference: input.otherReference ?? null,
+        supplierId: input.supplierId, supplierNumber: input.supplierNumber.trim() || null, otherReference: input.otherReference ?? null,
         postDate: day(input.postDate) ?? new Date(), dueDate: day(input.dueDate), taxRate: input.taxRate,
         pricesIncludeTax: input.pricesIncludeTax, freight: input.freight, note: input.note ?? null,
     };

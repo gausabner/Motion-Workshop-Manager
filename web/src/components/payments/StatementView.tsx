@@ -5,13 +5,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { AGEING_BUCKETS, AGEING_LABELS } from "@/lib/payments/allocation";
 import type { Statement } from "@/lib/payments/queries";
 import { dateShort, money } from "@/lib/format";
+import { DatePick } from "@/components/ui/date-pick";
 
 /**
  * A running-balance statement for one customer over a window. Receipts appear
  * as negatives against the documents, so the closing balance is arithmetic the
  * customer can follow down the page rather than a number they have to trust.
  */
-export function StatementView({ tenant, statement, workshopName, canSend = false }: { tenant: string; statement: Statement; workshopName: string; canSend?: boolean }) {
+export function StatementView({ tenant, statement, workshopName, canSend = false, canOpenReceipts = true }: { tenant: string; statement: Statement; workshopName: string; canSend?: boolean; canOpenReceipts?: boolean }) {
     const { customer, rows, opening, closing, ageing, unapplied, from, to } = statement;
 
     return (
@@ -21,14 +22,14 @@ export function StatementView({ tenant, statement, workshopName, canSend = false
                     <ArrowLeft className="w-3.5 h-3.5" />Back to {customer.firstName} {customer.lastName}
                 </Link>
                 <form method="get" className="flex items-end gap-2 text-xs">
-                    <label className="flex flex-col gap-1">
-                        <span className="text-slate-500">From</span>
-                        <input type="date" name="from" defaultValue={from} className="h-8 rounded-sm border border-slate-300 px-2 text-sm" />
-                    </label>
-                    <label className="flex flex-col gap-1">
-                        <span className="text-slate-500">To</span>
-                        <input type="date" name="to" defaultValue={to} className="h-8 rounded-sm border border-slate-300 px-2 text-sm" />
-                    </label>
+                    <div className="flex flex-col gap-1">
+                        <span className="text-slate-600">From</span>
+                        <DatePick name="from" defaultValue={from} aria-label="From" className="w-40" inputClassName="h-8 text-sm" />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                        <span className="text-slate-600">To</span>
+                        <DatePick name="to" defaultValue={to} aria-label="To" className="w-40" inputClassName="h-8 text-sm" />
+                    </div>
                     <button type="submit" className="h-8 rounded-sm border border-slate-300 bg-white px-3 text-sm hover:bg-slate-50">Show</button>
                 </form>
                 <div className="flex items-center gap-2">
@@ -87,7 +88,7 @@ export function StatementView({ tenant, statement, workshopName, canSend = false
                                 <TableCell className="py-1.5 text-slate-600">
                                     {r.kind === "DOCUMENT"
                                         ? <Link href={`/${tenant}/dashboard/documents/${r.id}`} className="hover:text-teal-700">{r.number ?? "—"}</Link>
-                                        : <Link href={`/${tenant}/dashboard/payments/${r.id}`} className="hover:text-teal-700">{r.number ?? "—"}</Link>}
+                                        : canOpenReceipts ? <Link href={`/${tenant}/dashboard/payments/${r.id}`} className="hover:text-teal-700">{r.number ?? "—"}</Link> : <span>{r.number ?? "—"}</span>}
                                 </TableCell>
                                 <TableCell className={`py-1.5 text-right tabular-nums ${r.amount < 0 ? "text-teal-700" : "text-slate-700"}`}>{money(r.amount)}</TableCell>
                                 <TableCell className="py-1.5 pr-6 text-right tabular-nums font-medium text-slate-700">{money(r.balance)}</TableCell>
@@ -109,7 +110,7 @@ export function StatementView({ tenant, statement, workshopName, canSend = false
                         ))}
                     </dl>
                     <div className="text-right">
-                        {unapplied > 0 && <p className="text-xs text-amber-700">Includes {money(unapplied)} already paid and not yet applied.</p>}
+                        {unapplied > 0 && <p className="text-xs text-teal-700">Includes {money(unapplied)} already paid and not yet applied.</p>}
                         <p className="text-sm text-slate-500">Closing balance</p>
                         <p className="text-xl font-bold tabular-nums text-slate-800">{money(closing)}</p>
                     </div>

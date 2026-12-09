@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Check, UserCheck, UserPlus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Choice } from "@/components/ui/choice";
 import { approveBookingRequest, declineBookingRequest } from "@/lib/bookings/actions";
 import { minuteLabel } from "@/lib/diary/time";
 import { dayHeading } from "@/components/diary/shared";
 import { SendDialog } from "@/components/messaging/SendDialog";
 import type { QueueItem } from "@/lib/bookings/queries";
+import { momentIn } from "@/lib/format";
 
 /**
  * One online request, with what approving it will actually do spelled out
@@ -53,7 +55,7 @@ export function RequestCard({ tenant, item, mechanics }: { tenant: string; item:
             <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                     <p className="text-sm font-semibold text-slate-800">{item.service} · {dayHeading(item.day)} at {minuteLabel(item.minute)}</p>
-                    <p className="text-xs text-slate-500">about {item.minutes >= 60 ? `${item.minutes / 60}h` : `${item.minutes} min`} · requested {item.createdAt.toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Windhoek" })}</p>
+                    <p className="text-xs text-slate-500">about {item.minutes >= 60 ? `${item.minutes / 60}h` : `${item.minutes} min`} · requested {momentIn(item.createdAt, "Africa/Windhoek")}</p>
                 </div>
                 <Link href={`/${tenant}/dashboard/schedule?view=day&date=${item.day}`} className="text-xs text-teal-700 hover:underline">See that day</Link>
             </div>
@@ -97,11 +99,20 @@ export function RequestCard({ tenant, item, mechanics }: { tenant: string; item:
                 </div>
             ) : (
                 <div className="flex flex-wrap items-center gap-2">
-                    <select value={mechanicId} onChange={(e) => setMechanicId(e.target.value)} aria-label="Mechanic" className="h-8 rounded-md border border-slate-300 bg-white px-2 text-sm">
-                        <option value="">Unassigned</option>
-                        {mechanics.map((mech) => <option key={mech.id} value={mech.id}>{mech.name}{mech.id === item.suggestedMechanicId ? " (free)" : ""}</option>)}
-                    </select>
-                    <Button type="button" size="sm" className="bg-teal-700 hover:bg-teal-800" disabled={pending} onClick={approve}><Check className="w-4 h-4 mr-1" />Approve</Button>
+                    <Choice
+                        value={mechanicId}
+                        onValueChange={setMechanicId}
+                        aria-label="Mechanic"
+                        allowEmpty="Unassigned"
+                        options={mechanics.map((mech) => ({ value: mech.id, label: mech.id === item.suggestedMechanicId ? `${mech.name} (free)` : mech.name }))}
+                        className="w-auto"
+                    />
+                    <Button
+                        type="button" size="sm" className="bg-teal-700 hover:bg-teal-800" disabled={pending} onClick={approve}
+                        data-agent-confirm={`Books ${item.name} in for ${item.service} on ${dayHeading(item.day)} at ${minuteLabel(item.minute)}${m.customer ? "" : ", and adds them as a new customer"}`}
+                    >
+                        <Check className="w-4 h-4 mr-1" />Approve
+                    </Button>
                     <Button type="button" size="sm" variant="ghost" className="text-slate-500 hover:text-red-700" onClick={() => setDeclining(true)}><X className="w-4 h-4 mr-1" />Decline</Button>
                     {item.clashes && <span className="flex items-center gap-1 text-xs text-amber-800"><AlertTriangle className="w-3.5 h-3.5" />Nobody is free then — approving it will make a clash</span>}
                 </div>

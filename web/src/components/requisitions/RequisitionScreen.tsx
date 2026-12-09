@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Field as UiField, FieldLabel } from "@ui-sdk/react/field";
+import { Choice } from "@/components/ui/choice";
 import { Notice } from "@/components/ui/notice";
 import { Outcome, Panel, field } from "@/components/settings/council/shared";
 import { Ledger, type Person } from "@/components/requisitions/Ledger";
@@ -16,6 +18,8 @@ import {
     withdrawRequisitionAction,
 } from "@/lib/requisitions/actions";
 import type { RequisitionAnswer, RequisitionView } from "@/lib/requisitions/view";
+import { DatePick } from "@/components/ui/date-pick";
+import { dateShort, momentIn, money, currencySymbol } from "@/lib/format";
 
 /**
  * One requisition, laid out like the paper form: the header, what it asks
@@ -33,17 +37,16 @@ export type Options = {
     suppliers: SupplierOption[];
 };
 
-const money = (n: number) => n.toLocaleString("en-NA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const touch = "pointer-coarse:min-h-11";
 const label = "text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500";
-const day = (ymd: string) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
+const day = (ymd: string) => dateShort(`${ymd}T00:00:00Z`);
 
 export function RequisitionScreen({ tenant, view: given, options, currency, timezone, me }: { tenant: string; view: RequisitionView; options: Options; currency: string; timezone: string; me: string }) {
     // The requisition the page was rendered with, until an action answers with a newer one.
     const [shown, setShown] = useState({ given, view: given, said: null as string | null, n: 0 });
     if (shown.given !== given) setShown({ given, view: given, said: null, n: 0 });
     const view = shown.view;
-    const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { timeZone: timezone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    const when = (iso: string) => momentIn(iso, timezone);
 
     // An answer replaces the requisition. One that closes the box it came from is also said at the top, where the cursor goes.
     const show = (next: RequisitionAnswer, announce = true) => {
@@ -143,8 +146,8 @@ function Details({ view, currency }: { view: RequisitionView; currency: string }
                                 {l.note && <span className="block text-xs font-normal text-slate-600">{l.note}</span>}
                             </td>
                             <td role="cell" data-label="Qty" className="py-2 pr-3 text-right tabular-nums">{l.quantity}</td>
-                            <td role="cell" data-label="Rate" className="py-2 pr-3 text-right tabular-nums text-slate-600">{money(l.unitCost)}</td>
-                            <td role="cell" data-label="Value" className="py-2 pr-3 text-right tabular-nums">{money(l.quantity * l.unitCost)}</td>
+                            <td role="cell" data-label="Rate" className="py-2 pr-3 text-right tabular-nums text-slate-600">{money(l.unitCost, currency)}</td>
+                            <td role="cell" data-label="Value" className="py-2 pr-3 text-right tabular-nums">{money(l.quantity * l.unitCost, currency)}</td>
                             {shelf && <td role="cell" data-label="On hand" className={`py-2 pr-3 text-right tabular-nums ${l.onHand !== null && l.onHand < l.outstanding ? "font-semibold text-amber-700" : "text-slate-600"}`}>{l.onHand ?? "—"}</td>}
                             {issuing && bought && <td role="cell" data-label="Arrived" className="py-2 pr-3 text-right tabular-nums">{l.received} of {l.quantity}</td>}
                             {issuing && (
@@ -157,7 +160,7 @@ function Details({ view, currency }: { view: RequisitionView; currency: string }
                 </tbody>
             </table>
             <p className="border-t border-slate-200 px-4 py-2 text-right text-sm font-semibold tabular-nums text-slate-900">
-                {currency} {money(view.value)} <span className="font-normal text-slate-600">excl. VAT</span>
+                {money(view.value, currency)} <span className="font-normal text-slate-600">excl. VAT</span>
             </p>
         </Panel>
     );
@@ -180,12 +183,21 @@ const figure = (s: string) => {
     return t === "" ? NaN : Number(t);
 };
 
+/**
+ * Keys for lines added in the browser. The first blank line is rendered on the
+ * server too, so its key must be the same on both sides: it was stamped with
+ * `Date.now()`, which differed by the time the page hydrated and tore the
+ * fields' hint links (`aria-describedby`) apart. Lines added later only ever
+ * exist in the browser, so a counter is enough.
+ */
+let addedLines = 0;
+const blankLine = (key: string): DraftLine => ({ key, productId: null, itemCode: "", description: "", quantity: "1", unitCost: "", note: "" });
+
 function DraftEditor({ tenant, view, options, currency, onAnswer }: { tenant: string; view: RequisitionView; options: Options; currency: string; onAnswer: (a: RequisitionAnswer, announce?: boolean) => void }) {
-    const blankLine = (n: number): DraftLine => ({ key: `new-${n}-${Date.now()}`, productId: null, itemCode: "", description: "", quantity: "1", unitCost: "", note: "" });
     const [lines, setLines] = useState<DraftLine[]>(() =>
         view.lines.length
             ? view.lines.map((l) => ({ key: l.id, productId: l.productId, itemCode: l.itemCode ?? "", description: l.description, quantity: String(l.quantity), unitCost: String(l.unitCost), note: l.note ?? "" }))
-            : [blankLine(0)],
+            : [blankLine("new-first")],
     );
     const [dirty, setDirty] = useState(false);
     const [checked, setChecked] = useState(false);
@@ -253,29 +265,31 @@ function DraftEditor({ tenant, view, options, currency, onAnswer }: { tenant: st
             >
                 <input type="hidden" name="lines" value={payload} />
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-700">
-                        Charged to
-                        <select name="charge" defaultValue={chargeValue} className={`${field} font-normal ${touch}`}>
-                            <option value="">Choose a job or a vote</option>
-                            {view.charge?.kind === "JOB" && <option value={chargeValue}>Job {view.charge.label}</option>}
-                            {options.votes.map((v) => <option key={v.id} value={`VOTE:${v.id}`}>Vote {v.label}</option>)}
-                        </select>
-                    </label>
-                    <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-700">
-                        Workshop asking
-                        <select name="workshopId" defaultValue={view.workshop?.id ?? ""} className={`${field} font-normal ${touch}`}>
-                            <option value="">Choose the workshop</option>
-                            {options.workshops.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-                        </select>
-                    </label>
+                    <UiField className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-700">
+                        <FieldLabel>Charged to</FieldLabel>
+                        <Choice
+                            name="charge"
+                            defaultValue={chargeValue}
+                            allowEmpty="Choose a job or a vote"
+                            options={[
+                                ...(view.charge?.kind === "JOB" ? [{ value: chargeValue, label: `Job ${view.charge.label}` }] : []),
+                                ...options.votes.map((v) => ({ value: `VOTE:${v.id}`, label: `Vote ${v.label}` })),
+                            ]}
+                            className={`font-normal ${touch}`}
+                        />
+                    </UiField>
+                    <UiField className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-700">
+                        <FieldLabel>Workshop asking</FieldLabel>
+                        <Choice name="workshopId" defaultValue={view.workshop?.id} allowEmpty="Choose the workshop" options={options.workshops.map((w) => ({ value: w.id, label: w.name }))} className={`font-normal ${touch}`} />
+                    </UiField>
                     <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-700">
                         Where it is wanted
                         <input name="location" defaultValue={view.location ?? ""} maxLength={80} placeholder="Bay 2" className={`${field} font-normal ${touch}`} />
                     </label>
-                    <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-700">
-                        Needed by
-                        <input type="date" name="requiredBy" defaultValue={view.requiredBy ?? ""} className={`${field} font-normal ${touch}`} />
-                    </label>
+                    <UiField className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-700">
+                        <FieldLabel>Needed by</FieldLabel>
+                        <DatePick name="requiredBy" defaultValue={view.requiredBy ?? ""} inputClassName={`font-normal ${touch}`} />
+                    </UiField>
                     <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-700 sm:col-span-2">
                         What it is for
                         <input name="purpose" defaultValue={view.purpose ?? ""} maxLength={200} className={`${field} font-normal ${touch}`} />
@@ -289,7 +303,7 @@ function DraftEditor({ tenant, view, options, currency, onAnswer }: { tenant: st
                         <span>Item code</span>
                         <span>Description</span>
                         <span className="text-right">Qty</span>
-                        <span className="text-right">Rate, {currency}</span>
+                        <span className="text-right">Rate, {currencySymbol(currency)}</span>
                         <span />
                     </div>
                     {lines.map((l, n) => {
@@ -308,7 +322,7 @@ function DraftEditor({ tenant, view, options, currency, onAnswer }: { tenant: st
                                     <input value={l.quantity} onChange={(ev) => change(l.key, { quantity: ev.target.value })} inputMode="decimal" aria-label={`Quantity, line ${n + 1}`} aria-invalid={!!e?.quantity} aria-describedby={hint} className={`${field} w-full min-w-0 text-right font-normal tabular-nums aria-invalid:border-red-700 ${touch}`} />
                                 </label>
                                 <label className="col-span-2 flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-700 max-sm:row-start-3 sm:col-span-1">
-                                    <span aria-hidden className="sm:sr-only">Rate, {currency}</span>
+                                    <span aria-hidden className="sm:sr-only">Rate, {currencySymbol(currency)}</span>
                                     <input value={l.unitCost} onChange={(ev) => change(l.key, { unitCost: ev.target.value })} inputMode="decimal" placeholder="0.00" aria-label={`Rate, line ${n + 1}`} aria-invalid={!!e?.unitCost} aria-describedby={hint} className={`${field} w-full min-w-0 text-right font-normal tabular-nums aria-invalid:border-red-700 ${touch}`} />
                                 </label>
                                 <button type="button" onClick={() => { setDirty(true); setLines((all) => all.filter((x) => x.key !== l.key)); }} aria-label={`Remove line ${n + 1}`} className={`hit-area relative inline-flex size-8 items-center justify-center justify-self-end rounded-sm text-slate-500 hover:bg-slate-100 hover:text-slate-800 max-sm:col-start-3 max-sm:row-start-1 ${touch}`}>
@@ -321,17 +335,17 @@ function DraftEditor({ tenant, view, options, currency, onAnswer }: { tenant: st
                     <datalist id="requisition-items">
                         {options.products.map((p) => <option key={p.id} value={p.itemCode}>{p.description}</option>)}
                     </datalist>
-                    <Button type="button" size="sm" variant="ghost" className={`h-9 ${touch}`} onClick={() => { setDirty(true); setLines((all) => [...all, blankLine(all.length)]); }}>
+                    <Button type="button" size="sm" variant="ghost" className={`h-9 ${touch}`} onClick={() => { setDirty(true); setLines((all) => [...all, blankLine(`new-${(addedLines += 1)}`)]); }}>
                         <Plus className="mr-1 h-4 w-4" aria-hidden />Add an item
                     </Button>
                 </fieldset>
 
                 <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 pt-3">
                     <p className="mr-auto text-sm">
-                        <span className="font-semibold tabular-nums text-slate-900">{currency} {money(total)}</span> <span className="text-slate-600">excl. VAT</span>
+                        <span className="font-semibold tabular-nums text-slate-900">{money(total, currency)}</span> <span className="text-slate-600">excl. VAT</span>
                         {view.overLimitAt !== null && (
                             <span className="block text-xs text-slate-600">
-                                {total >= view.overLimitAt ? "At this value the over-limit approver signs too." : `From ${currency} ${money(view.overLimitAt)} the over-limit approver signs too.`}
+                                {total >= view.overLimitAt ? "At this value the over-limit approver signs too." : `From ${money(view.overLimitAt, currency)} the over-limit approver signs too.`}
                             </span>
                         )}
                     </p>

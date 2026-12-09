@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decisionError, estimates, rag, stateAfterDecisions, toConvert, type ItemLike } from "./rules";
+import { decisionError, estimates, rag, stateAfterDecisions, stateOnSend, toConvert, type ItemLike } from "./rules";
 
 const item = (over: Partial<ItemLike> = {}): ItemLike => ({ urgent: false, soon: false, checked: true, estimate: null, approvedAt: null, declinedAt: null, documentLineId: null, ...over });
 
@@ -42,4 +42,15 @@ test("a finding already on the job card cannot be changed by a later tap", () =>
 test("only approved findings not yet on the job card are converted", () => {
     const items = [item({ urgent: true, approvedAt: new Date() }), item({ urgent: true, approvedAt: new Date(), documentLineId: "l1" }), item({ soon: true, declinedAt: new Date() })];
     assert.equal(toConvert(items).length, 1);
+});
+
+test("sent again after Edit with every finding already answered, it is not left waiting on the customer", () => {
+    const answered: ItemLike[] = [
+        { urgent: true, soon: false, checked: true, estimate: 1450, approvedAt: new Date(), declinedAt: null },
+        { urgent: false, soon: true, checked: true, estimate: 980, approvedAt: null, declinedAt: new Date() },
+        { urgent: false, soon: false, checked: true, estimate: null, approvedAt: null, declinedAt: null },
+    ];
+    assert.equal(stateOnSend(answered), "APPROVED", "one yes is enough to go ahead, so it can be finalised");
+    assert.equal(stateOnSend([{ ...answered[0], approvedAt: null, declinedAt: new Date() }, answered[1]]), "REFUSED");
+    assert.equal(stateOnSend([{ ...answered[0], approvedAt: null }, answered[1]]), "REQUESTED", "a finding with no answer still waits");
 });

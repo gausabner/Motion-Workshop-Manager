@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { KeyRound, LinkIcon } from "lucide-react";
+import { LinkIcon } from "lucide-react";
+import { AuthHeading, AuthShell } from "@/components/public/AuthShell";
 import { findPasswordReset } from "@/lib/team/recovery";
 import { SetPasswordForm } from "@/components/settings/SetPasswordForm";
 
@@ -18,36 +19,30 @@ export default async function ResetPage({ params }: { params: Promise<{ tenant: 
 
     if (!reset) {
         return (
-            <main className="grid min-h-svh place-items-center bg-slate-100 p-6">
-                <div className="w-full max-w-sm space-y-3 rounded-lg bg-white p-6 text-center shadow-sm">
-                    <span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-slate-100 text-slate-500">
-                        <LinkIcon className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <h1 className="text-lg font-bold text-slate-800">This link has expired</h1>
-                    <p className="text-sm text-slate-600">
-                        Reset links work once and last a day. Ask whoever sent it for another — it takes them a moment.
-                    </p>
-                    <Link href={`/${slug}/dashboard`} className="inline-block pt-1 text-sm font-medium text-teal-700">
+            <AuthShell back={null}>
+                <div>
+                    <LinkIcon className="mb-4 h-6 w-6 text-slate-500" aria-hidden />
+                    <AuthHeading title="This link has expired" sub="Reset links work once and last a day. Ask whoever sent it for another — it takes them a moment." />
+                    <Link href={`/${slug}/dashboard`} className="mt-6 inline-flex min-h-11 items-center text-[15px] font-medium text-teal-700 hover:underline">
                         Go to sign in
                     </Link>
                 </div>
-            </main>
+            </AuthShell>
         );
     }
 
     return (
-        <main className="grid min-h-svh place-items-center bg-slate-100 p-6">
-            <div className="w-full max-w-sm space-y-4 rounded-lg bg-white p-6 shadow-sm">
-                <h1 className="flex items-center gap-2 text-lg font-bold text-slate-800">
-                    <KeyRound className="h-4 w-4 text-teal-700" aria-hidden="true" />
-                    Set a new password
-                </h1>
-                <p className="text-sm text-slate-600">
-                    {reset.user.firstName}, this is for <strong className="font-medium text-slate-800">{reset.user.email}</strong> at {reset.tenant.name}.
-                    Choose something only you know.
-                </p>
-                <SetPasswordForm token={token} slug={slug} />
-            </div>
-        </main>
+        <AuthShell back={null}>
+            <AuthHeading
+                title="Set a new password"
+                sub={
+                    <>
+                        {reset.user.firstName}, this is for <strong className="font-medium text-slate-900">{reset.user.email}</strong> at {reset.tenant.name}. Choose
+                        something only you know.
+                    </>
+                }
+            />
+            <SetPasswordForm token={token} slug={slug} />
+        </AuthShell>
     );
 }

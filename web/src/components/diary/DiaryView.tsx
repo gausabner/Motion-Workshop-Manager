@@ -8,7 +8,8 @@ import { DayView } from "@/components/diary/DayView";
 import { WeekView } from "@/components/diary/WeekView";
 import { MonthView } from "@/components/diary/MonthView";
 import { dayHeading, loadTone } from "@/components/diary/shared";
-import { Input } from "@/components/ui/input";
+import { useRouter } from "next/navigation";
+import { DatePick } from "@/components/ui/date-pick";
 import { Notice } from "@/components/ui/notice";
 
 export type DiaryMode = "day" | "week" | "month";
@@ -34,6 +35,7 @@ type Props = {
  * mechanics in the URL so a view can be bookmarked or shared across the desk.
  */
 export function DiaryView({ tenant, diary, mode, anchor, today, nowMinute, page, canEdit, canManageHours, pendingRequests }: Props) {
+    const router = useRouter();
     const base = `/${tenant}/dashboard/schedule`;
     const href = (next: { mode?: DiaryMode; day?: string; page?: number }) => {
         const params = new URLSearchParams();
@@ -88,10 +90,7 @@ export function DiaryView({ tenant, diary, mode, anchor, today, nowMinute, page,
                         <Link href={href({ day: today })} className="border-x border-slate-300 px-3 py-1.5 text-slate-700 hover:bg-slate-50">Today</Link>
                         <Link href={href({ day: next })} aria-label={`Next ${mode}`} className="relative hit-area px-2 py-1.5 text-slate-600 hover:bg-slate-50"><ChevronRight className="w-4 h-4" aria-hidden="true" /></Link>
                     </div>
-                    <form method="get" action={base} className="flex items-center">
-                        <input type="hidden" name="view" value={mode} />
-                        <Input type="date" name="date" defaultValue={anchor} aria-label="Go to date" onChange={(e) => e.currentTarget.form?.requestSubmit()} className="h-8 w-auto px-2 text-sm" />
-                    </form>
+                    <DatePick key={anchor} defaultValue={anchor} aria-label="Go to date" onValueChange={(day) => day && router.push(href({ day }))} className="w-40" inputClassName="h-8 text-sm" />
                     {mode === "day" && pages > 1 && (
                         <div className="flex items-center rounded-sm border border-slate-300 bg-white text-xs">
                             {shownPage === 0 ? (

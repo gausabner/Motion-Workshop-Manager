@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CheckCircle2, Circle, ChevronRight } from "lucide-react";
+import { SetupProgress } from "@/components/setup/SetupProgress";
 import { setupProgress, type SetupStep } from "@/lib/setup/checklist";
 
 /** The dashboard's first card until the workshop is ready to run a day on MOTION. Disappears by itself once it is. */
@@ -12,11 +13,9 @@ export function SetupChecklist({ steps }: { steps: SetupStep[] }) {
             <div className="flex items-center justify-between gap-4 px-4 py-3 border-b border-teal-100 bg-teal-50/60">
                 <div>
                     <h2 id="setup-heading" className="text-sm font-semibold text-slate-800">Get your workshop ready</h2>
-                    <p className="text-xs text-slate-500">{progress.done} of {progress.total} done. Each step opens the screen that does it.</p>
+                    <p className="text-xs text-slate-600">{progress.done} of the {progress.total} needed steps done; the optional ones can wait. Each step opens the screen that does it.</p>
                 </div>
-                <div className="h-1.5 w-32 rounded-full bg-teal-100" role="progressbar" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done} aria-label="Setup progress">
-                    <div className="h-1.5 rounded-full bg-teal-700" style={{ width: `${(progress.done / progress.total) * 100}%` }} />
-                </div>
+                <SetupProgress done={progress.done} total={progress.total} />
             </div>
             <ol className="divide-y divide-slate-100">
                 {steps.map((step) => (

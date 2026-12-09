@@ -1,4 +1,4 @@
-import { test, expect, signIn } from "./workshop";
+import { test, expect, signIn, choose } from "./workshop";
 
 /**
  * A council setting itself up for requisitions, through the screens: its
@@ -32,15 +32,15 @@ test.describe("council settings", () => {
             await page.getByRole("button", { name: "Add", exact: true }).first().click();
             const form = page.locator("form").filter({ has: page.getByPlaceholder(/Name of the division/) });
             await form.getByPlaceholder(/Name of the division/).fill(name);
-            if (under) await form.getByRole("combobox", { name: "Where it sits" }).selectOption({ label: `A department under ${under}` });
+            if (under) await choose(form.getByRole("combobox", { name: "Where it sits" }), `A department under ${under}`);
             await form.getByRole("button", { name: "Add", exact: true }).click();
             await expect(page.locator(`input[aria-label="Unit name"][value="${name}"]`)).toBeVisible();
         };
         await addUnit("Technical Services");
         await addUnit("Fleet Management", "Technical Services");
         const appoint = page.locator("form").filter({ has: page.getByRole("combobox", { name: "What they sign as" }) });
-        await appoint.getByRole("combobox", { name: "The unit" }).selectOption({ label: "Technical Services" });
-        await appoint.getByRole("combobox", { name: "Person" }).selectOption({ index: 1 });
+        await choose(appoint.getByRole("combobox", { name: "The unit" }), "Technical Services");
+        await choose(appoint.getByRole("combobox", { name: "Person" }), { index: 0 });
         await appoint.getByRole("button", { name: "Appoint" }).click();
         await expect(page.getByText("Divisional Head", { exact: true }).first()).toBeVisible();
 
@@ -57,12 +57,12 @@ test.describe("council settings", () => {
         await page.getByRole("button", { name: "Add", exact: true }).first().click();
         const line = page.locator("form").filter({ has: page.getByPlaceholder("e.g. Heavy duty vehicles") });
         await line.getByPlaceholder("e.g. Heavy duty vehicles").fill("Heavy duty vehicles");
-        await line.getByRole("combobox", { name: "Run by" }).selectOption({ label: "Technical Services / Fleet Management" });
+        await choose(line.getByRole("combobox", { name: "Run by" }), "Technical Services / Fleet Management");
         await line.getByRole("button", { name: "Add", exact: true }).click();
         await expect(page.getByText(/Nothing from here can be approved until one is appointed/)).toBeVisible();
         const foreman = page.locator("form").filter({ has: page.getByRole("combobox", { name: "Workshop" }) });
-        await foreman.getByRole("combobox", { name: "Workshop" }).selectOption({ label: "Heavy duty vehicles" });
-        await foreman.getByRole("combobox", { name: "Person" }).selectOption({ index: 1 });
+        await choose(foreman.getByRole("combobox", { name: "Workshop" }), "Heavy duty vehicles");
+        await choose(foreman.getByRole("combobox", { name: "Person" }), { index: 0 });
         await foreman.getByRole("button", { name: "Appoint" }).click();
         await expect(page.getByText(/Nothing from here can be approved/)).toHaveCount(0);
         await shot(page, "workshops");
@@ -77,7 +77,7 @@ test.describe("council settings", () => {
         await page.reload();
         await expect(page.getByLabel(/Value limit, excluding VAT/)).toHaveValue("50000");
         await expect(page.getByLabel("Band 2 quotations")).toHaveValue("3");
-        await page.getByRole("combobox", { name: "Person" }).selectOption({ index: 1 });
+        await choose(page.getByRole("combobox", { name: "Person" }), { index: 0 });
         await page.getByRole("button", { name: "Appoint" }).click();
         await expect(page.getByText(/Nobody yet/)).toHaveCount(0);
         await shot(page, "requisition-rules");

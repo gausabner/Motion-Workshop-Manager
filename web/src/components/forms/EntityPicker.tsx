@@ -1,8 +1,20 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Loader2, Plus, Search, X } from "lucide-react";
-import { Label } from "@/components/ui/label";
+import {
+    Combobox,
+    ComboboxClear,
+    ComboboxContent,
+    ComboboxCreate,
+    ComboboxEmpty,
+    ComboboxInput,
+    ComboboxItem,
+    ComboboxItemIndicator,
+    ComboboxLabel,
+    ComboboxList,
+} from "@ui-sdk/react/combobox";
+import { fieldClass } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { PickerHit } from "@/lib/search/types";
 
@@ -25,36 +37,29 @@ type Props<T extends PickerHit> = {
     className?: string;
 };
 
+const hitId = (hit: PickerHit) => hit.id;
+const hitLabel = (hit: PickerHit) => hit.label;
+const sameHit = (a: PickerHit, b: PickerHit) => a.id === b.id;
+
 /**
- * Searchable combobox with inline create (R1c) — the benchmark's
- * "Select A Customer" panel, reduced to one field.
- *
- * Search is debounced and latest-request-wins, so fast typing never shows a
- * stale result. Keyboard: ↑ ↓ to move, Enter to choose (never submits the
- * surrounding form), Escape to close.
+ * A searchable picker with inline create, on ui-sdk's Combobox. The server
+ * filters, so the combobox keeps every result it is given; search is debounced
+ * and latest-request-wins, so fast typing never shows a stale result.
  */
 export function EntityPicker<T extends PickerHit>({
     label, name, value, onChange, search, placeholder, disabled, error, scopeKey, createLabel, renderCreate, className,
 }: Props<T>) {
-    const id = useId();
-    const listId = `${id}-list`;
-    const [query, setQuery] = useState("");
     const [open, setOpen] = useState(false);
+    const [query, setQuery] = useState("");
     const [hits, setHits] = useState<T[]>([]);
-    const [active, setActive] = useState(0);
     const [loading, setLoading] = useState(false);
-    const [creating, setCreating] = useState(false);
-    const rootRef = useRef<HTMLDivElement>(null);
-    const inputRef = useRef<HTMLInputElement>(null);
+    const [creating, setCreating] = useState<string | null>(null);
     const requestRef = useRef(0);
     // Kept in a ref so a parent re-render handing us a new function does not refetch.
     const searchRef = useRef(search);
     useEffect(() => {
         searchRef.current = search;
     });
-
-    const showCreate = !!createLabel && !!renderCreate;
-    const total = hits.length + (showCreate ? 1 : 0);
 
     useEffect(() => {
         if (!open) return;
@@ -63,10 +68,7 @@ export function EntityPicker<T extends PickerHit>({
             setLoading(true);
             try {
                 const result = await searchRef.current(query);
-                if (request === requestRef.current) {
-                    setHits(result);
-                    setActive(0);
-                }
+                if (request === requestRef.current) setHits(result);
             } finally {
                 if (request === requestRef.current) setLoading(false);
             }
@@ -74,139 +76,117 @@ export function EntityPicker<T extends PickerHit>({
         return () => clearTimeout(timer);
     }, [query, open, scopeKey]);
 
-    useEffect(() => {
-        if (!open) return;
-        const onPointerDown = (e: MouseEvent) => {
-            if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
-        };
-        document.addEventListener("mousedown", onPointerDown);
-        return () => document.removeEventListener("mousedown", onPointerDown);
-    }, [open]);
-
     function choose(hit: T) {
         onChange(hit);
-        setQuery("");
-        setOpen(false);
-        setCreating(false);
+        setCreating(null);
     }
 
-    function startCreate() {
-        setOpen(false);
-        setCreating(true);
-    }
-
-    function clear() {
-        onChange(null);
-        setQuery("");
-        setOpen(true);
-        inputRef.current?.focus();
-    }
-
-    function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-        if (e.key === "ArrowDown") {
-            e.preventDefault();
-            if (!open) setOpen(true);
-            setActive((a) => Math.min(a + 1, Math.max(total - 1, 0)));
-        } else if (e.key === "ArrowUp") {
-            e.preventDefault();
-            setActive((a) => Math.max(a - 1, 0));
-        } else if (e.key === "Enter") {
-            // Enter must never submit the document form around us.
-            e.preventDefault();
-            if (!open) return;
-            if (active < hits.length) choose(hits[active]);
-            else if (showCreate) startCreate();
-        } else if (e.key === "Escape") {
-            setOpen(false);
-            setQuery("");
-        }
-    }
+    const showCreate = !!createLabel && !!renderCreate;
 
     return (
-        <div ref={rootRef} className={cn("relative space-y-1", className)}>
-            <Label htmlFor={id} className="text-xs text-slate-600">{label}</Label>
-            <input type="hidden" name={name} value={value?.id ?? ""} />
-            <div className="relative">
-                <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" aria-hidden />
-                <input
-                    ref={inputRef}
-                    id={id}
-                    role="combobox"
-                    aria-expanded={open}
-                    aria-controls={listId}
-                    aria-autocomplete="list"
-                    aria-activedescendant={open && total > 0 ? `${id}-opt-${active}` : undefined}
-                    aria-invalid={!!error}
-                    autoComplete="off"
-                    value={open ? query : value?.label ?? ""}
-                    placeholder={placeholder}
-                    disabled={disabled}
-                    onFocus={() => {
-                        setQuery("");
-                        setOpen(true);
-                    }}
-                    onChange={(e) => {
-                        setQuery(e.target.value);
-                        setOpen(true);
-                    }}
-                    onKeyDown={onKeyDown}
-                    className="flex h-8 w-full rounded-md border border-input bg-white pl-7 pr-7 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-teal-500 disabled:bg-slate-50 disabled:text-slate-500"
-                />
-                {loading ? (
-                    <Loader2 className="absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-slate-400" aria-label="Searching" />
-                ) : value && !disabled ? (
-                    <button type="button" onClick={clear} className="hit-area absolute right-1 top-1/2 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded text-slate-500 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-teal-500" aria-label={`Clear ${label.toLowerCase()}`}>
-                        <X className="h-3.5 w-3.5" />
-                    </button>
-                ) : null}
-            </div>
-            {!open && value?.sublabel && <p className="truncate text-[11px] text-slate-500">{value.sublabel}</p>}
-            {error && <p className="text-xs text-red-600">{error}</p>}
-
-            {open && (
-                <ul id={listId} role="listbox" aria-label={label} className="absolute left-0 right-0 top-full z-30 mt-1 max-h-72 overflow-auto rounded-md border border-slate-200 bg-white py-1 text-sm shadow-lg">
-                    {hits.map((hit, i) => (
-                        <li
-                            key={hit.id}
-                            id={`${id}-opt-${i}`}
-                            role="option"
-                            aria-selected={i === active}
-                            onMouseDown={(e) => e.preventDefault()}
-                            onMouseEnter={() => setActive(i)}
-                            onClick={() => choose(hit)}
-                            className={cn("flex cursor-pointer items-center justify-between gap-3 px-3 py-1.5", i === active && "bg-teal-50")}
+        <div
+            className={cn("relative space-y-1", className)}
+            // Enter chooses inside the list; it must never submit the document form around us.
+            onKeyDown={(e) => {
+                if (e.key === "Enter" && (e.target as HTMLElement).dataset.slot === "combobox-input") e.preventDefault();
+            }}
+        >
+            <Combobox<T>
+                value={value}
+                onValueChange={(next) => onChange((next as T | null) ?? null)}
+                open={open}
+                onOpenChange={(next) => setOpen(next)}
+                onQueryChange={(next, details) => {
+                    if (details.reason === "input-change") setQuery(next);
+                }}
+                itemToValue={hitId}
+                itemToLabel={hitLabel}
+                isItemEqualToValue={sameHit}
+                filter={false}
+                autoHighlight
+                status={loading ? "loading" : "idle"}
+                disabled={disabled}
+            >
+                <ComboboxLabel className="block text-xs text-slate-600">{label}</ComboboxLabel>
+                <input type="hidden" name={name} value={value?.id ?? ""} />
+                <div className="relative">
+                    <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" aria-hidden />
+                    <ComboboxInput
+                        placeholder={placeholder}
+                        aria-invalid={error ? true : undefined}
+                        autoComplete="off"
+                        onClick={(e) => {
+                            if (open) return;
+                            // Opened by pointer: list everything, and let typing replace the chosen name.
+                            setQuery("");
+                            setOpen(true);
+                            e.currentTarget.select();
+                        }}
+                        className={cn(fieldClass, "h-8 pl-7 pr-8 text-sm")}
+                    />
+                    {loading ? (
+                        <Loader2 className="absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 spin-late text-slate-500" aria-hidden />
+                    ) : (
+                        <ComboboxClear
+                            aria-label={`Clear ${label.toLowerCase()}`}
+                            className="hit-area absolute right-1 top-1/2 inline-flex size-6 -translate-y-1/2 items-center justify-center text-slate-600 hover:text-slate-900"
                         >
-                            <span className="min-w-0">
-                                <span className="block truncate font-medium text-slate-800">{hit.label}</span>
-                                {hit.sublabel && <span className="block truncate text-[11px] text-slate-500">{hit.sublabel}</span>}
-                            </span>
-                            {value?.id === hit.id && <Check className="h-4 w-4 shrink-0 text-teal-700" aria-hidden />}
-                        </li>
-                    ))}
-                    {!loading && hits.length === 0 && (
-                        <li className="px-3 py-2 text-slate-500">{query ? <>No matches for “{query}”.</> : "No records yet."}</li>
+                            <X className="h-3.5 w-3.5" aria-hidden />
+                        </ComboboxClear>
                     )}
-                    {showCreate && (
-                        <li
-                            id={`${id}-opt-${hits.length}`}
-                            role="option"
-                            aria-selected={active === hits.length}
-                            onMouseDown={(e) => e.preventDefault()}
-                            onMouseEnter={() => setActive(hits.length)}
-                            onClick={startCreate}
-                            className={cn("flex cursor-pointer items-center gap-2 border-t border-slate-100 px-3 py-1.5 text-teal-700", active === hits.length && "bg-teal-50")}
-                        >
-                            <Plus className="h-3.5 w-3.5" aria-hidden />
-                            {createLabel}
-                            {query ? ` “${query}”` : ""}
-                        </li>
-                    )}
-                </ul>
-            )}
+                </div>
+                {!open && value?.sublabel && <p className="truncate text-xs text-slate-600">{value.sublabel}</p>}
+                {error && <p className="text-xs text-red-700">{error}</p>}
 
-            {creating && renderCreate && (
-                <div className="rounded-md border border-teal-200 bg-teal-50/40 p-3">
-                    {renderCreate({ query, done: choose, cancel: () => setCreating(false) })}
+                <ComboboxContent
+                    sideOffset={2}
+                    className="z-30 m-0 max-h-[min(18rem,var(--available-height))] w-[var(--anchor-width)] overflow-auto border border-slate-300 bg-white py-1 text-sm shadow-[0_4px_12px_rgb(15_23_42/0.08)] transition-opacity duration-100 data-ending-style:opacity-0 data-starting-style:opacity-0"
+                >
+                    <ComboboxEmpty className="px-3 py-2 text-slate-600 empty:hidden">
+                        {(state) => (state.empty && !loading ? (query ? <>No matches for “{query}”.</> : showCreate ? "No records yet. Type a name to add one." : "No records yet.") : null)}
+                    </ComboboxEmpty>
+                    <ComboboxList aria-label={label}>
+                        {hits.map((hit) => (
+                            <ComboboxItem
+                                key={hit.id}
+                                value={hit}
+                                label={hit.label}
+                                className="flex cursor-pointer items-center justify-between gap-3 px-3 py-1.5 data-highlighted:bg-slate-100 data-highlighted:shadow-[inset_2px_0_0_var(--color-teal-700)]"
+                            >
+                                <span className="min-w-0">
+                                    <span className="block truncate font-medium text-slate-900">{hit.label}</span>
+                                    {hit.sublabel && <span className="block truncate text-xs text-slate-600">{hit.sublabel}</span>}
+                                </span>
+                                <ComboboxItemIndicator>
+                                    <Check className="h-4 w-4 shrink-0 text-teal-700" aria-hidden />
+                                </ComboboxItemIndicator>
+                            </ComboboxItem>
+                        ))}
+                        {showCreate && (
+                            <ComboboxCreate
+                                minLength={0}
+                                onCreate={(text) => {
+                                    setCreating(text.trim());
+                                    setOpen(false);
+                                }}
+                                className="flex cursor-pointer items-center gap-2 border-t border-slate-200 px-3 py-1.5 text-teal-700 data-highlighted:bg-slate-100 data-highlighted:shadow-[inset_2px_0_0_var(--color-teal-700)]"
+                            >
+                                {(state) => (
+                                    <>
+                                        <Plus className="h-3.5 w-3.5" aria-hidden />
+                                        {createLabel}
+                                        {state.query.trim() ? ` “${state.query.trim()}”` : ""}
+                                    </>
+                                )}
+                            </ComboboxCreate>
+                        )}
+                    </ComboboxList>
+                </ComboboxContent>
+            </Combobox>
+
+            {creating !== null && renderCreate && (
+                <div className="border border-slate-200 border-l-2 border-l-teal-700 bg-white p-3">
+                    {renderCreate({ query: creating, done: choose, cancel: () => setCreating(null) })}
                 </div>
             )}
         </div>

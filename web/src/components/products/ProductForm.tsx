@@ -2,6 +2,8 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
+import { Field as UiField, FieldLabel } from "@ui-sdk/react/field";
+import { Choice } from "@/components/ui/choice";
 import { initialActionState } from "@/lib/forms";
 import { saveProduct } from "@/lib/products/actions";
 import type { ProductRecord } from "@/lib/products/queries";
@@ -10,6 +12,7 @@ type Options = { groups: { id: string; name: string }[]; categories: { id: strin
 
 const field = "h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-sm";
 const label = "block space-y-1 text-sm";
+const choice = "h-9";
 const head = "border-b bg-slate-50 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500";
 
 function Err({ of }: { of?: string[] }) {
@@ -29,45 +32,38 @@ export function ProductForm({ tenant, product, options, currency }: { tenant: st
                 <div className="grid gap-3 px-4 py-3 sm:grid-cols-2 lg:grid-cols-3">
                     <label className={label}><span className="text-slate-600">Item code</span><input name="itemCode" defaultValue={product?.itemCode} className={field} required /><Err of={e?.itemCode} /></label>
                     <label className={`${label} sm:col-span-1 lg:col-span-2`}><span className="text-slate-600">Description</span><input name="description" defaultValue={product?.description} className={field} required /><Err of={e?.description} /></label>
-                    <label className={label}><span className="text-slate-600">Type</span>
-                        <select name="type" defaultValue={product?.type ?? "STOCK"} className={field}>
-                            <option value="STOCK">Part</option><option value="LABOUR">Labour</option><option value="SUBLET">Sublet</option>
-                            <option value="CONSUMABLE">Consumable</option><option value="ACCESSORY">Accessory</option><option value="TYRE">Tyre</option>
-                        </select>
-                    </label>
-                    <label className={label}><span className="text-slate-600">Supplier</span>
-                        <select name="supplierId" defaultValue={product?.supplierId ?? ""} className={field}>
-                            <option value="">None</option>{options.suppliers.map((s) => <option key={s.id} value={s.id}>{s.companyName}</option>)}
-                        </select>
-                    </label>
-                    <label className={label}><span className="text-slate-600">Group</span>
-                        <select name="groupId" defaultValue={product?.groupId ?? ""} className={field}>
-                            <option value="">None</option>{options.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-                        </select>
-                    </label>
-                    <label className={label}><span className="text-slate-600">Category</span>
-                        <select name="categoryId" defaultValue={product?.categoryId ?? ""} className={field}>
-                            <option value="">None</option>{options.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                        </select>
-                    </label>
+                    <UiField className={label}><FieldLabel className="text-slate-600">Type</FieldLabel>
+                        <Choice
+                            name="type"
+                            defaultValue={product?.type ?? "STOCK"}
+                            options={[
+                                { value: "STOCK", label: "Part" }, { value: "LABOUR", label: "Labour" }, { value: "SUBLET", label: "Sublet" },
+                                { value: "CONSUMABLE", label: "Consumable" }, { value: "ACCESSORY", label: "Accessory" }, { value: "TYRE", label: "Tyre" },
+                            ]}
+                            className={choice}
+                        />
+                    </UiField>
+                    <UiField className={label}><FieldLabel className="text-slate-600">Supplier</FieldLabel>
+                        <Choice name="supplierId" defaultValue={product?.supplierId} allowEmpty="None" options={options.suppliers.map((s) => ({ value: s.id, label: s.companyName }))} className={choice} />
+                    </UiField>
+                    <UiField className={label}><FieldLabel className="text-slate-600">Group</FieldLabel>
+                        <Choice name="groupId" defaultValue={product?.groupId} allowEmpty="None" options={options.groups.map((g) => ({ value: g.id, label: g.name }))} className={choice} />
+                    </UiField>
+                    <UiField className={label}><FieldLabel className="text-slate-600">Category</FieldLabel>
+                        <Choice name="categoryId" defaultValue={product?.categoryId} allowEmpty="None" options={options.categories.map((c) => ({ value: c.id, label: c.name }))} className={choice} />
+                    </UiField>
                     <label className={label}><span className="text-slate-600">Brand</span><input name="brand" defaultValue={product?.brand ?? ""} className={field} /></label>
                     <label className={label}><span className="text-slate-600">Shelf / location</span><input name="location" defaultValue={product?.location ?? ""} className={field} /></label>
                     <label className={label}><span className="text-slate-600">Labour hours by default</span><input name="defaultLabourQty" defaultValue={product?.defaultLabourQty ?? ""} inputMode="decimal" className={field} /></label>
                 </div>
                 <div className="flex flex-wrap gap-4 border-t border-slate-100 px-4 py-2 text-sm text-slate-600">
                     <label className="flex items-center gap-2"><input type="checkbox" name="isBundle" defaultChecked={product?.isBundle} className="accent-teal-700" />A bundle of other products</label>
-                    <label className="flex items-center gap-2">Priced
-                        <select name="bundlePricing" defaultValue={product?.bundlePricing ?? "FIXED"} className="h-8 rounded-md border border-slate-300 bg-white px-2 text-sm">
-                            <option value="FIXED">at the bundle price</option>
-                            <option value="SUM">as the sum of what is in it</option>
-                        </select>
-                    </label>
-                    <label className="flex items-center gap-2">Printed
-                        <select name="bundlePrinting" defaultValue={product?.bundlePrinting ?? "COMPONENTS"} className="h-8 rounded-md border border-slate-300 bg-white px-2 text-sm">
-                            <option value="COMPONENTS">showing what is in it</option>
-                            <option value="BUNDLE_ONLY">as one line</option>
-                        </select>
-                    </label>
+                    <UiField className="flex items-center gap-2"><FieldLabel>Priced</FieldLabel>
+                        <Choice name="bundlePricing" defaultValue={product?.bundlePricing ?? "FIXED"} options={[{ value: "FIXED", label: "at the bundle price" }, { value: "SUM", label: "as the sum of what is in it" }]} className="w-auto" />
+                    </UiField>
+                    <UiField className="flex items-center gap-2"><FieldLabel>Printed</FieldLabel>
+                        <Choice name="bundlePrinting" defaultValue={product?.bundlePrinting ?? "COMPONENTS"} options={[{ value: "COMPONENTS", label: "showing what is in it" }, { value: "BUNDLE_ONLY", label: "as one line" }]} className="w-auto" />
+                    </UiField>
                 </div>
                 <div className="flex flex-wrap gap-4 border-t border-slate-100 px-4 py-2 text-sm text-slate-600">
                     <label className="flex items-center gap-2"><input type="checkbox" name="isService" defaultChecked={product?.isService} className="accent-teal-700" />A service, not a thing on a shelf</label>
@@ -89,12 +85,9 @@ export function ProductForm({ tenant, product, options, currency }: { tenant: st
                     <label className={label}><span className="text-slate-600">Price 2</span><input name="price2" defaultValue={product?.price2 ?? 0} inputMode="decimal" className={`${field} text-right tabular-nums`} /></label>
                     <label className={label}><span className="text-slate-600">Price 3</span><input name="price3" defaultValue={product?.price3 ?? 0} inputMode="decimal" className={`${field} text-right tabular-nums`} /></label>
                     <label className={label}><span className="text-slate-600">Price 4</span><input name="price4" defaultValue={product?.price4 ?? 0} inputMode="decimal" className={`${field} text-right tabular-nums`} /></label>
-                    <label className={`${label} sm:col-span-2`}><span className="text-slate-600">Price follows</span>
-                        <select name="priceMatrixId" defaultValue={product?.priceMatrixId ?? ""} className={field}>
-                            <option value="">nothing — the sell price is whatever is typed here</option>
-                            {options.matrices.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-                        </select>
-                    </label>
+                    <UiField className={`${label} sm:col-span-2`}><FieldLabel className="text-slate-600">Price follows</FieldLabel>
+                        <Choice name="priceMatrixId" defaultValue={product?.priceMatrixId} allowEmpty="nothing — the sell price is whatever is typed here" options={options.matrices.map((m) => ({ value: m.id, label: m.name }))} className={choice} />
+                    </UiField>
                 </div>
                 {margin !== null && (
                     <p className="border-t border-slate-100 px-4 py-2 text-xs text-slate-500">

@@ -6,7 +6,8 @@ let pathname = "/t/dashboard";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
 
 const { SidebarNav } = await import("@/components/layout/SidebarNav");
-const everything = Object.keys(FEATURES) as Feature[];
+// A garage on the top plan: everything except the organisation's job flow.
+const everything = (Object.keys(FEATURES) as Feature[]).filter((f) => f !== "jobFlow");
 
 function current() {
     render(<SidebarNav base="/t" reports cost manages features={everything} />);
@@ -50,4 +51,12 @@ test("the navigation is labelled and each group is named by its caption", () => 
     render(<SidebarNav base="/t" reports cost manages features={everything} />);
     expect(screen.getByRole("navigation", { name: "Main" })).toBeTruthy();
     for (const name of ["Today", "Work", "Money", "Parts and purchasing", "Setup"]) expect(screen.getByRole("group", { name })).toBeTruthy();
+});
+
+test("an organisation's money group is Reports, without the counter's receipts and debtors", () => {
+    render(<SidebarNav base="/t" reports cost manages features={[...everything, "jobFlow"]} />);
+    expect(screen.getByRole("group", { name: "Reports" })).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "Money" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Debtors" })).toBeNull();
+    expect(screen.getByRole("link", { name: "On site" })).toBeTruthy();
 });

@@ -21,5 +21,5 @@ export default async function StatementPage({ params, searchParams }: { params: 
 
     const statement = await getStatement(db, id, from, to);
     if (!statement) notFound();
-    return <StatementView tenant={slug} statement={statement} workshopName={tenant.name} canSend={can(membership, "messages:send")} />;
+    return <StatementView tenant={slug} statement={statement} workshopName={tenant.name} canSend={can(membership, "messages:send")} canOpenReceipts={can(membership, "payments:take")} />;
 }

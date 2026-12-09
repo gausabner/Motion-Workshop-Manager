@@ -1,13 +1,15 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
-import { clashes, lanesWithin, snapMinute, type DiarySettings } from "@/lib/diary/capacity";
+import { createParts } from "@ui-sdk/react/primitive";
+import { clashes, lanesWithin, type DiarySettings } from "@/lib/diary/capacity";
 import { minuteLabel } from "@/lib/diary/time";
 import { bookSlotAction, moveBookingAction } from "@/lib/diary/actions";
 import type { DiaryBooking, DiaryDay, DiaryMechanic } from "@/lib/diary/queries";
-import { PX_PER_MINUTE, blockStatus, blockTone, capture, loadTone } from "@/components/diary/shared";
+import { PX_PER_MINUTE, blockStatus, blockTone, loadTone } from "@/components/diary/shared";
+import { diaryDay, type DiarySpan, type DiarySpanChange } from "@/components/diary/day-spans";
 
 type Props = {
     tenant: string;
@@ -21,25 +23,31 @@ type Props = {
 
 const UNASSIGNED = "__unassigned";
 
-type Drag =
-    | { kind: "move"; id: string; grab: number; pointerX: number; pointerY: number; moved: boolean; lane: string | null; minute: number }
-    | { kind: "resize"; id: string; top: number; minutes: number };
+const { Root: DayRoot, Track: DayTrack, Span: DaySpan } = createParts(diaryDay, { root: "div", track: "div", span: "button" });
+
+/** Keys move a booking a slot at a time; the server hears where it ends up once they stop. */
+const KEY_SETTLE_MS = 700;
 
 /**
  * One column per mechanic (R4), the benchmark's day view — with the parts it
  * leaves out: an Unassigned lane so nothing booked is invisible, clashes drawn
- * in red rather than prevented, time off shaded with its reason, and drag that
- * works on a tablet because it runs on pointer events, not HTML drag-and-drop.
+ * in red rather than prevented, time off shaded with its reason, and moves by
+ * pointer, touch or keyboard on ui-sdk's spans, each one read out.
  */
 export function DayView({ tenant, day, mechanics, settings, nowMinute, canEdit }: Props) {
     const router = useRouter();
     const [bookings, setBookings] = useState<DiaryBooking[]>(day.bookings);
-    const [drag, setDrag] = useState<Drag | null>(null);
     const [slot, setSlot] = useState<{ lane: string; minute: number } | null>(null);
     const [error, setError] = useState<string>();
     const [notice, setNotice] = useState<string>();
     const [pending, start] = useTransition();
-    const laneRefs = useRef(new Map<string, HTMLDivElement>());
+    const latest = useRef(bookings);
+    const keyed = useRef(new Map<string, { timer: ReturnType<typeof setTimeout>; before: DiaryBooking; resized: boolean }>());
+    const lastDrag = useRef(0);
+
+    useEffect(() => {
+        latest.current = bookings;
+    }, [bookings]);
 
     // The visible span is the shop's hours, stretched to fit anything booked outside them.
     const range = useMemo(() => {
@@ -57,43 +65,30 @@ export function DayView({ tenant, day, mechanics, settings, nowMinute, canEdit }
         { id: UNASSIGNED, name: "Unassigned", initials: "—" },
         ...mechanics,
     ];
-    const laneOf = (b: DiaryBooking) => b.mechanicId ?? UNASSIGNED;
+    const laneOf = (b: { mechanicId: string | null }) => b.mechanicId ?? UNASSIGNED;
+    const laneName = (id: string) => lanes.find((l) => l.id === id)?.name ?? "Unassigned";
+    const byId = new Map(bookings.map((b) => [b.id, b]));
+    const spans: DiarySpan[] = bookings.map((b) => ({ id: b.id, track: laneOf(b), start: b.start, end: b.start + b.minutes }));
+    const spanLabel = (s: DiarySpan) => {
+        const b = byId.get(s.id);
+        return [b?.jobNumber ?? b?.number, b?.plate, b?.customer].filter(Boolean).join(", ") || "Booking";
+    };
+    const where = (s: DiarySpan) => `${minuteLabel(s.start)} to ${minuteLabel(s.end)}, ${s.track === UNASSIGNED ? "unassigned" : `with ${laneName(s.track)}`}`;
 
-    /** Which lane and minute sit under a point on the screen. */
-    function locate(clientX: number, clientY: number, grab: number): { lane: string; minute: number } | null {
-        for (const [lane, el] of laneRefs.current) {
-            const rect = el.getBoundingClientRect();
-            if (clientX >= rect.left && clientX <= rect.right) {
-                const raw = range.start + (clientY - rect.top) / PX_PER_MINUTE - grab;
-                return { lane, minute: snapMinute(raw, settings, range) };
-            }
-        }
-        return null;
-    }
-
-    function commit(id: string, change: { lane?: string; minute?: number; minutes?: number }) {
-        const before = bookings;
-        const current = before.find((b) => b.id === id);
-        if (!current) return;
-        const next: DiaryBooking = {
-            ...current,
-            start: change.minute ?? current.start,
-            minutes: change.minutes ?? current.minutes,
-            mechanicId: change.lane === undefined ? current.mechanicId : change.lane === UNASSIGNED ? null : change.lane,
-        };
-        if (next.start === current.start && next.minutes === current.minutes && next.mechanicId === current.mechanicId) return;
-        setBookings(before.map((b) => (b.id === id ? next : b)));
-        setError(undefined);
+    function save(id: string, before: DiaryBooking, resized: boolean) {
+        const next = latest.current.find((b) => b.id === id);
+        if (!next) return;
         start(async () => {
             const result = await moveBookingAction(tenant, {
                 documentId: id,
                 day: day.day,
                 minute: next.start,
                 mechanicId: next.mechanicId,
-                ...(change.minutes !== undefined ? { minutes: next.minutes } : {}),
+                ...(resized ? { minutes: next.minutes } : {}),
             });
             if (!result.ok) {
-                setBookings(before);
+                // Put back where the server last agreed; the block slides home (200ms) so the eye follows it.
+                setBookings((all) => all.map((b) => (b.id === id ? before : b)));
                 setError(result.message);
             } else {
                 router.refresh();
@@ -101,53 +96,45 @@ export function DayView({ tenant, day, mechanics, settings, nowMinute, canEdit }
         });
     }
 
-    function onBlockPointerDown(e: React.PointerEvent, booking: DiaryBooking) {
-        if (!canEdit || e.button !== 0) return;
-        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-        capture(e);
-        setSlot(null);
-        setDrag({ kind: "move", id: booking.id, grab: (e.clientY - rect.top) / PX_PER_MINUTE, pointerX: e.clientX, pointerY: e.clientY, moved: false, lane: laneOf(booking), minute: booking.start });
+    function settleKeys(id: string) {
+        const waiting = keyed.current.get(id);
+        if (!waiting) return;
+        clearTimeout(waiting.timer);
+        keyed.current.delete(id);
+        save(id, waiting.before, waiting.resized);
     }
 
-    function onBlockPointerMove(e: React.PointerEvent) {
-        if (drag?.kind !== "move") return;
-        const moved = drag.moved || Math.abs(e.clientX - drag.pointerX) + Math.abs(e.clientY - drag.pointerY) > 5;
-        const target = moved ? locate(e.clientX, e.clientY, drag.grab) : null;
-        setDrag({ ...drag, moved, lane: target?.lane ?? drag.lane, minute: target?.minute ?? drag.minute });
-    }
+    useEffect(() => {
+        const waiting = keyed.current;
+        return () => {
+            for (const id of [...waiting.keys()]) settleKeys(id);
+        };
+        // Runs on leaving the page only: whatever the keys moved is saved, not dropped.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
-    function onBlockPointerUp(booking: DiaryBooking) {
-        if (drag?.kind !== "move") return;
-        const done = drag;
-        setDrag(null);
-        // No movement means it was a click: open the job.
-        if (!done.moved) {
-            router.push(`/${tenant}/dashboard/documents/${booking.id}`);
+    function onSpansChange(next: DiarySpan[], details: DiarySpanChange) {
+        const span = next.find((s) => s.id === details.id);
+        const current = latest.current.find((b) => b.id === details.id);
+        if (!span || !current) return;
+        const moved: DiaryBooking = { ...current, start: span.start, minutes: span.end - span.start, mechanicId: span.track === UNASSIGNED ? null : span.track };
+        if (moved.start === current.start && moved.minutes === current.minutes && moved.mechanicId === current.mechanicId) return;
+        latest.current = latest.current.map((b) => (b.id === details.id ? moved : b));
+        setBookings(latest.current);
+        setError(undefined);
+        const resized = details.action === "resize";
+        if (details.reason !== "move-key") {
+            lastDrag.current = Date.now();
+            save(details.id, current, resized);
             return;
         }
-        commit(booking.id, { lane: done.lane ?? undefined, minute: done.minute });
-    }
-
-    function onResizeDown(e: React.PointerEvent, booking: DiaryBooking) {
-        if (!canEdit) return;
-        e.stopPropagation();
-        capture(e);
-        const block = (e.currentTarget as HTMLElement).parentElement!.getBoundingClientRect();
-        setDrag({ kind: "resize", id: booking.id, top: block.top, minutes: booking.minutes });
-    }
-
-    function onResizeMove(e: React.PointerEvent) {
-        if (drag?.kind !== "resize") return;
-        const raw = (e.clientY - drag.top) / PX_PER_MINUTE;
-        const minutes = Math.max(settings.slotMinutes, Math.round(raw / settings.slotMinutes) * settings.slotMinutes);
-        if (minutes !== drag.minutes) setDrag({ ...drag, minutes });
-    }
-
-    function onResizeUp() {
-        if (drag?.kind !== "resize") return;
-        const done = drag;
-        setDrag(null);
-        commit(done.id, { minutes: done.minutes });
+        const waiting = keyed.current.get(details.id);
+        if (waiting) clearTimeout(waiting.timer);
+        keyed.current.set(details.id, {
+            before: waiting?.before ?? current,
+            resized: resized || !!waiting?.resized,
+            timer: setTimeout(() => settleKeys(details.id), KEY_SETTLE_MS),
+        });
     }
 
     /** A click on bare lane offers a booking in the slot under it — floored, so it lands in the slot clicked. */
@@ -193,7 +180,26 @@ export function DayView({ tenant, day, mechanics, settings, nowMinute, canEdit }
         <div className="space-y-2">
             {error && <p className="rounded-sm border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">{error} — it has been put back.</p>}
             <p role="status" className={notice ? "text-sm text-slate-700" : "sr-only"}>{notice}</p>
-            <div className="overflow-x-auto border border-slate-200 bg-white">
+            <p id="diary-how" className="sr-only">
+                {canEdit
+                    ? "Up and Down move a booking a slot, Left and Right move it to the next mechanic, Shift with Up or Down changes how long it takes. Enter opens the job card."
+                    : "Enter opens the job card."}
+            </p>
+            <DayRoot
+                spans={spans}
+                onSpansChange={onSpansChange}
+                min={range.start}
+                max={range.end}
+                step={settings.slotMinutes}
+                editable={canEdit}
+                tracks={() => lanes.map((l) => l.id)}
+                spanLabel={spanLabel}
+                message={(m) =>
+                    m.type === "cancel" ? `${m.label} put back.` : m.type === "resize" ? `${m.label} now ${where(m.span)}.` : `${m.label} moved to ${where(m.span)}.`
+                }
+                className="overflow-x-auto border border-slate-200 bg-white"
+            >
+                {({ spans: shown }) => (
                 <div className="grid min-w-[640px]" style={{ gridTemplateColumns: `56px repeat(${lanes.length}, minmax(150px, 1fr))` }}>
                     {/* Lane headers */}
                     <div className="sticky top-0 z-20 border-b border-slate-200 bg-slate-50" />
@@ -241,17 +247,21 @@ export function DayView({ tenant, day, mechanics, settings, nowMinute, canEdit }
                     {/* Lanes */}
                     {lanes.map((lane) => {
                         const info = day.lanes.find((l) => l.mechanicId === lane.id);
-                        const mine = bookings.filter((b) => laneOf(b) === lane.id);
+                        // As they show now: a drag in progress moves its booking here before it is let go.
+                        const mine = shown
+                            .filter((sp) => sp.track === lane.id)
+                            .flatMap((sp) => {
+                                const b = byId.get(sp.id);
+                                return b ? [{ ...b, start: sp.start, minutes: sp.end - sp.start, mechanicId: sp.track === UNASSIGNED ? null : sp.track }] : [];
+                            });
                         const clashing = lane.id === UNASSIGNED ? new Set<string>() : clashes(mine.map((b) => ({ id: b.id, mechanicId: b.mechanicId, start: b.start, minutes: b.minutes })));
                         const layout = lanesWithin(mine.map((b) => ({ id: b.id, mechanicId: b.mechanicId, start: b.start, minutes: b.minutes })));
-                        const target = drag?.kind === "move" && drag.moved && drag.lane === lane.id ? drag : null;
-                        const dragged = target ? bookings.find((b) => b.id === target.id) : null;
                         return (
-                            <div
+                            <DayTrack
                                 key={lane.id}
-                                ref={(el) => { if (el) laneRefs.current.set(lane.id, el); else laneRefs.current.delete(lane.id); }}
-                                onClick={(e) => onLaneClick(e, lane.id)}
-                                className={`relative border-l border-slate-200 ${lane.id === UNASSIGNED ? "bg-slate-50/60" : ""} ${canEdit ? "cursor-cell" : ""}`}
+                                value={lane.id}
+                                onClick={(e: React.MouseEvent<HTMLDivElement>) => onLaneClick(e, lane.id)}
+                                className={`relative touch-none border-l border-slate-200 ${lane.id === UNASSIGNED ? "bg-slate-50/60" : ""} ${canEdit ? "cursor-cell" : ""}`}
                                 style={{ height }}
                                 data-lane={lane.id}
                             >
@@ -282,12 +292,6 @@ export function DayView({ tenant, day, mechanics, settings, nowMinute, canEdit }
                                 {nowMinute !== null && nowMinute >= range.start && nowMinute <= range.end && (
                                     <div className="pointer-events-none absolute inset-x-0 z-10 border-t-2 border-teal-700" style={{ top: y(nowMinute) }} />
                                 )}
-                                {/* Where a dragged booking will land */}
-                                {target && dragged && (
-                                    <div className="pointer-events-none absolute inset-x-1 z-20 rounded border-2 border-dashed border-teal-700 bg-teal-100/60" style={{ top: y(target.minute), height: dragged.minutes * PX_PER_MINUTE }}>
-                                        <span className="px-1 text-[10px] font-semibold text-teal-800">{minuteLabel(target.minute)}</span>
-                                    </div>
-                                )}
                                 {/* A clicked empty slot offers a booking there */}
                                 {slot?.lane === lane.id && (
                                     <button
@@ -303,25 +307,24 @@ export function DayView({ tenant, day, mechanics, settings, nowMinute, canEdit }
                                 {/* Bookings */}
                                 {mine.map((b) => {
                                     const place = layout[b.id] ?? { column: 0, columns: 1 };
-                                    const resizing = drag?.kind === "resize" && drag.id === b.id ? drag.minutes : null;
-                                    const moving = drag?.kind === "move" && drag.id === b.id && drag.moved;
-                                    const minutes = resizing ?? b.minutes;
+                                    const minutes = b.minutes;
                                     const width = 100 / place.columns;
                                     const status = blockStatus(b.jobStatus);
                                     const clash = clashing.has(b.id);
                                     return (
-                                        <button
+                                        <DaySpan
                                             type="button"
                                             key={b.id}
-                                            onPointerDown={(e) => onBlockPointerDown(e, b)}
-                                            onPointerMove={onBlockPointerMove}
-                                            onPointerUp={() => onBlockPointerUp(b)}
-                                            onPointerCancel={() => setDrag(null)}
-                                            // A pointer opens the job on release without moving; Enter and
-                                            // Space arrive as a click with no pointer behind it (detail 0).
-                                            onClick={(e) => { if (e.detail === 0) router.push(`/${tenant}/dashboard/documents/${b.id}`); }}
+                                            value={b.id}
+                                            aria-describedby="diary-how"
+                                            onClick={() => {
+                                                // A pointer let go after a move is not a click on the job.
+                                                if (Date.now() - lastDrag.current < 400) return;
+                                                router.push(`/${tenant}/dashboard/documents/${b.id}`);
+                                            }}
+                                            onBlur={() => settleKeys(b.id)}
                                             title={`${minuteLabel(b.start)}–${minuteLabel(b.start + minutes)} · ${b.plate ?? ""} ${b.customer ?? ""} · ${status.label}${clash ? " · clashes with another booking" : ""}`}
-                                            className={`absolute z-10 block select-none overflow-hidden rounded-sm border px-1.5 py-0.5 text-left text-[11px] leading-tight touch-none ${blockTone(b.jobStatus, clash)} ${canEdit ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"} ${moving ? "opacity-40" : ""}`}
+                                            className={`absolute z-10 block select-none overflow-hidden rounded-sm border px-1.5 py-0.5 text-left text-[11px] leading-tight touch-none outline-none focus-visible:shadow-[0_0_0_2px_var(--color-teal-700)] motion-safe:transition-[top,height,left] motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.23,1,0.32,1)] data-dragging:z-30 data-dragging:shadow-[0_0_0_2px_var(--color-teal-700)] data-dragging:transition-none data-resizing:transition-none ${blockTone(b.jobStatus, clash)} ${canEdit ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"}`}
                                             style={{ top: y(b.start) + 1, height: Math.max(minutes * PX_PER_MINUTE - 2, 18), left: `calc(${place.column * width}% + 2px)`, width: `calc(${width}% - 4px)` }}
                                         >
                                             <span className="flex items-center gap-1 font-semibold tabular-nums">
@@ -334,25 +337,18 @@ export function DayView({ tenant, day, mechanics, settings, nowMinute, canEdit }
                                             {minutes >= 75 && <span className="block truncate text-slate-600">{b.description ?? b.vehicle ?? ""}</span>}
                                             {b.orphaned && <span className="block truncate text-red-700">Mechanic no longer on diary</span>}
                                             <span className="sr-only">, until {minuteLabel(b.start + minutes)}{minutes < 45 ? `, ${status.label}` : ""}{clash ? ", clashes with another booking" : ""}</span>
-                                            {canEdit && (
-                                                <span
-                                                    aria-hidden="true"
-                                                    onPointerDown={(e) => onResizeDown(e, b)}
-                                                    onPointerMove={onResizeMove}
-                                                    onPointerUp={onResizeUp}
-                                                    className="absolute inset-x-0 bottom-0 block h-2 cursor-ns-resize"
-                                                />
-                                            )}
-                                        </button>
+                                            {canEdit && <span aria-hidden="true" data-span-edge="end" className="absolute inset-x-0 bottom-0 block h-2 cursor-ns-resize" />}
+                                        </DaySpan>
                                     );
                                 })}
-                            </div>
+                            </DayTrack>
                         );
                     })}
                 </div>
-            </div>
-            <p className="text-[11px] text-slate-500">
-                Drag a booking to move it, drag its bottom edge to change how long it takes, click an empty slot to book it. Red outlines are clashes — allowed, just visible.
+                )}
+            </DayRoot>
+            <p className="text-xs text-slate-600">
+                Drag a booking to move it, or its bottom edge to change how long it takes; with the keyboard, the arrow keys move a booking and Shift with Up or Down changes its length. Click an empty slot to book it. Red outlines are clashes — allowed, just visible.
             </p>
         </div>
     );

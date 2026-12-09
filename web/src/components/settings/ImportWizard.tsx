@@ -1,14 +1,16 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { AlertTriangle, CheckCircle2, Upload } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Field as UiField, FieldLabel } from "@ui-sdk/react/field";
+import { FileInput, FileInputDropzone, FileInputTrigger } from "@ui-sdk/react/file-input";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Choice } from "@/components/ui/choice";
 import { ENTITY_LIST, type ImportEntity } from "@/lib/import/entities";
 import { analyseFileAction, importFileAction, type Preview } from "@/lib/import/actions";
 import type { ImportResult } from "@/lib/import/service";
 import { Notice } from "@/components/ui/notice";
 
-const field = "h-8 rounded-sm border border-slate-300 bg-white px-2 text-sm";
 
 /**
  * Bringing a workshop's records across. Nothing is written until the file has
@@ -16,7 +18,6 @@ const field = "h-8 rounded-sm border border-slate-300 bg-white px-2 text-sm";
  * and exactly which rows cannot be used and why.
  */
 export function ImportWizard({ tenant, allowed }: { tenant: string; allowed: ImportEntity[] }) {
-    const fileInput = useRef<HTMLInputElement>(null);
     const [entity, setEntity] = useState<ImportEntity>("customers");
     const [text, setText] = useState("");
     const [fileName, setFileName] = useState<string>();
@@ -54,15 +55,22 @@ export function ImportWizard({ tenant, allowed }: { tenant: string; allowed: Imp
             <section className="rounded-sm border border-slate-200 bg-white">
                 <h3 className="border-b bg-slate-50 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">What is in the file</h3>
                 <div className="flex flex-wrap items-end gap-3 px-4 py-3">
-                    <label className="space-y-1 text-sm">
-                        <span className="block text-slate-600">It holds</span>
-                        <select value={entity} onChange={(e) => { setEntity(e.target.value as ImportEntity); setPreview(null); setResult(null); }} className={`${field} h-9 min-w-56`}>
-                            {ENTITY_LIST.filter((e) => allowed.includes(e.key)).map((e) => <option key={e.key} value={e.key}>{e.label}</option>)}
-                        </select>
-                    </label>
+                    <UiField className="space-y-1 text-sm">
+                        <FieldLabel className="block text-slate-600">It holds</FieldLabel>
+                        <Choice
+                            value={entity}
+                            onValueChange={(next) => { setEntity(next as ImportEntity); setPreview(null); setResult(null); }}
+                            options={ENTITY_LIST.filter((e) => allowed.includes(e.key)).map((e) => ({ value: e.key, label: e.label }))}
+                            className="h-9 min-w-56"
+                        />
+                    </UiField>
                     <p className="flex-1 text-xs text-slate-500">{spec.blurb}</p>
-                    <input ref={fileInput} type="file" accept=".csv,text/csv,text/plain" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) void onFile(file); }} />
-                    <Button type="button" variant="outline" onClick={() => fileInput.current?.click()}><Upload className="mr-1 h-4 w-4" />Choose a CSV file</Button>
+                    <FileInput accept={[".csv", "text/csv", "text/plain"]} onValueChange={(files) => { const file = files[0]; if (file) void onFile(file); }}>
+                        <FileInputDropzone className="flex flex-wrap items-center gap-3 border border-dashed border-[var(--motion-field-edge)] px-3 py-2 text-sm text-slate-600 transition-colors duration-150 data-drag-accept:border-teal-700 data-drag-accept:bg-slate-50 data-drag-reject:border-red-700">
+                            <span>Drop a CSV file here, or</span>
+                            <FileInputTrigger className={buttonVariants({ variant: "outline" })}><Upload className="mr-1 h-4 w-4" aria-hidden />Choose a CSV file</FileInputTrigger>
+                        </FileInputDropzone>
+                    </FileInput>
                 </div>
                 <div className="border-t border-slate-100 px-4 py-3">
                     <label className="block space-y-1 text-sm">
@@ -90,14 +98,14 @@ export function ImportWizard({ tenant, allowed }: { tenant: string; allowed: Imp
                             {spec.fields.map((f) => (
                                 <li key={f.key} className="flex items-center gap-2 text-sm">
                                     <span className="w-40 shrink-0 text-slate-600">{f.label}{f.required && <span className="text-red-600">*</span>}</span>
-                                    <select
+                                    <Choice
                                         value={preview.mapping[f.key] ?? ""}
-                                        onChange={(e) => look(text, { ...preview.mapping, [f.key]: e.target.value })}
-                                        className={`${field} min-w-0 flex-1`}
-                                    >
-                                        <option value="">— not in this file —</option>
-                                        {preview.headers.map((h) => <option key={h} value={h}>{h}</option>)}
-                                    </select>
+                                        onValueChange={(header) => look(text, { ...preview.mapping, [f.key]: header })}
+                                        allowEmpty="— not in this file —"
+                                        options={preview.headers.map((h) => ({ value: h, label: h }))}
+                                        className="min-w-0 flex-1"
+                                        aria-label={`Column for ${f.label}`}
+                                    />
                                 </li>
                             ))}
                         </ul>
@@ -153,7 +161,7 @@ export function ImportWizard({ tenant, allowed }: { tenant: string; allowed: Imp
                                 {preview.duplicates.map((d) => <li key={`d${d.line}`} className="text-slate-500">Line {d.line}: {d.message}</li>)}
                             </ul>
                         )}
-                        <p className="border-t border-slate-100 px-4 py-2 text-[11px] text-slate-500">
+                        <p className="border-t border-slate-100 px-4 py-2 text-xs text-slate-500">
                             Rows that cannot be used are skipped, not guessed at. Bring them in later by fixing the file and importing it again — anything already here is updated, never duplicated.
                         </p>
                     </section>

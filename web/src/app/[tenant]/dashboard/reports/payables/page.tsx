@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { Receipt } from "lucide-react";
 import { requireTenant } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
+import { AccessDenied } from "@/components/layout/AccessDenied";
 import { payablesReport } from "@/lib/purchasing/payments";
 import { businessToday } from "@/lib/tenant/today";
 import { AGEING_LABELS } from "@/lib/payments/allocation";
@@ -15,7 +15,9 @@ export const metadata = { title: tabTitle(TERM.creditors) };
 export default async function PayablesPage({ params }: { params: Promise<{ tenant: string }> }) {
     const { tenant: slug } = await params;
     const { db, tenant, membership } = await requireTenant(slug);
-    if (!can(membership, "reports:view") || !can(membership, "products:write")) notFound();
+    // "This needs permission", not "Page not found": the report exists, this role may not open it.
+    if (!can(membership, "reports:view") || !can(membership, "products:write"))
+        return <AccessDenied tenant={slug} group={membership.group} needs="see what is owed to suppliers" />;
     const asAt = businessToday(tenant.timezone);
     const report = await payablesReport(db, asAt);
     const card = "rounded-sm border border-slate-200 bg-white";

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { test, expect, signInAs, makeCouncil, addPerson, inWorkshop } from "./workshop";
+import { test, expect, signInAs, makeCouncil, addPerson, inWorkshop, choose } from "./workshop";
 import { violations } from "./axe";
 
 /**
@@ -86,11 +86,11 @@ test.describe("purchase requisition", () => {
         await page.getByRole("checkbox", { name: /Windhoek Bearings and Seals/ }).check();
         await page.getByRole("button", { name: "Prepare the emails" }).click();
         await expect(page.getByRole("link", { name: "Email Windhoek Bearings and Seals" })).toHaveAttribute("href", /^mailto:sales%40bearings\.example\.invalid\?subject=Request%20for%20quotation%20REQ-/);
-        await page.getByLabel("Supplier").selectOption({ label: "Windhoek Bearings and Seals" });
+        await choose(page.getByRole("combobox", { name: "Supplier" }), "Windhoek Bearings and Seals");
         await page.getByLabel(/Amount excl\. VAT/).fill("4100");
         await page.getByLabel("Their reference").fill("Q-5521");
         await page.getByRole("button", { name: "Add the quotation" }).click();
-        await expect(page.locator("section").filter({ has: page.getByRole("heading", { name: "Quotations", exact: true }) })).toContainText("1 of 1 quotation");
+        await expect(page.locator("section").filter({ has: page.getByRole("heading", { name: "Quotations", exact: true }) })).toContainText("1 quotation, 1 needed");
         await page.waitForTimeout(400);
         expect(await violations(page, { settle: false })).toEqual([]);
         await page.getByRole("button", { name: "Submit for approval" }).click();

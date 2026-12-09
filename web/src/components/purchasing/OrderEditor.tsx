@@ -5,11 +5,15 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Field as UiField, FieldLabel } from "@ui-sdk/react/field";
+import { Choice } from "@/components/ui/choice";
 import { costTotals } from "@/lib/purchasing/rules";
 import { saveOrderAction, setOrderStateAction, receiveOrderAction } from "@/lib/purchasing/actions";
 import type { OrderRecord } from "@/lib/purchasing/queries";
 import { money } from "@/lib/format";
 import { useConfirm } from "@/components/ui/confirm";
+import { DatePick } from "@/components/ui/date-pick";
+import { SaveStatus } from "@/components/ui/save-status";
 
 type Options = { suppliers: { id: string; companyName: string }[]; products: { id: string; itemCode: string; description: string; cost: number; price: number; requiresSerial?: boolean }[]; jobs: { id: string; label: string }[] };
 type Line = { key: string; id?: string; productId: string; description: string; quantity: number; unitCost: number; documentId: string; dueDate: string; received: number };
@@ -68,13 +72,11 @@ export function OrderEditor({ tenant, order, options, currency, taxRate, today }
         <div className="space-y-4">
             <section className="rounded-sm border border-slate-200 bg-white">
                 <div className="grid gap-3 px-4 py-3 sm:grid-cols-2 lg:grid-cols-4">
-                    <label className="space-y-1 text-sm"><span className="text-slate-600">Supplier</span>
-                        <select value={supplierId} onChange={(e) => setSupplierId(e.target.value)} disabled={!editable} className={`${cell} h-9`}>
-                            {options.suppliers.map((s) => <option key={s.id} value={s.id}>{s.companyName}</option>)}
-                        </select>
-                    </label>
-                    <label className="space-y-1 text-sm"><span className="text-slate-600">Order date</span><input type="date" value={orderDate} onChange={(e) => setOrderDate(e.target.value)} disabled={!editable} className={`${cell} h-9`} /></label>
-                    <label className="space-y-1 text-sm"><span className="text-slate-600">Wanted by</span><input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} disabled={!editable} className={`${cell} h-9`} /></label>
+                    <UiField className="space-y-1 text-sm"><FieldLabel className="text-slate-600">Supplier</FieldLabel>
+                        <Choice value={supplierId} onValueChange={setSupplierId} disabled={!editable} options={options.suppliers.map((s) => ({ value: s.id, label: s.companyName }))} className="h-9" />
+                    </UiField>
+                    <UiField className="space-y-1 text-sm"><FieldLabel className="block text-slate-600">Order date</FieldLabel><DatePick value={orderDate} onValueChange={setOrderDate} disabled={!editable} /></UiField>
+                    <UiField className="space-y-1 text-sm"><FieldLabel className="block text-slate-600">Wanted by</FieldLabel><DatePick value={dueDate} onValueChange={setDueDate} disabled={!editable} /></UiField>
                     <label className="space-y-1 text-sm"><span className="text-slate-600">Their reference</span><input value={reference} onChange={(e) => setReference(e.target.value)} disabled={!editable} className={`${cell} h-9`} /></label>
                 </div>
             </section>
@@ -87,25 +89,35 @@ export function OrderEditor({ tenant, order, options, currency, taxRate, today }
                 <ul className="divide-y divide-slate-100">
                     {lines.map((line, i) => (
                         <li key={line.key} className="grid grid-cols-12 items-center gap-2 px-3 py-2">
-                            <select value={line.productId} onChange={(e) => pickProduct(i, e.target.value)} disabled={!editable || line.received > 0} className={`${cell} col-span-12 md:col-span-3`}>
-                                <option value="">Not a stocked product</option>
-                                {options.products.map((p) => <option key={p.id} value={p.id}>{p.itemCode} · {p.description}</option>)}
-                            </select>
+                            <Choice
+                                value={line.productId}
+                                onValueChange={(id) => pickProduct(i, id)}
+                                disabled={!editable || line.received > 0}
+                                allowEmpty="Not a stocked product"
+                                options={options.products.map((p) => ({ value: p.id, label: `${p.itemCode} · ${p.description}` }))}
+                                className="col-span-12 md:col-span-3"
+                                aria-label={`Product, line ${i + 1}`}
+                            />
                             <input value={line.description} onChange={(e) => set(i, { description: e.target.value })} placeholder="What it is" disabled={!editable} className={`${cell} col-span-12 md:col-span-2`} />
                             <input value={line.quantity} onChange={(e) => set(i, { quantity: Number(e.target.value) || 0 })} inputMode="decimal" disabled={!editable || line.received > 0} className={`${numCell} col-span-3 md:col-span-1`} aria-label="Quantity" />
                             <input value={line.unitCost} onChange={(e) => set(i, { unitCost: Number(e.target.value) || 0 })} inputMode="decimal" disabled={!editable} className={`${numCell} col-span-3 md:col-span-1`} aria-label="Unit cost" />
-                            <select value={line.documentId} onChange={(e) => set(i, { documentId: e.target.value })} disabled={!editable} className={`${cell} col-span-6 md:col-span-2`} aria-label="For job">
-                                <option value="">Stock, not a job</option>
-                                {options.jobs.map((j) => <option key={j.id} value={j.id}>{j.label}</option>)}
-                            </select>
-                            <input type="date" value={line.dueDate} onChange={(e) => set(i, { dueDate: e.target.value })} disabled={!editable} className={`${cell} col-span-6 md:col-span-2`} aria-label="Line due date" />
+                            <Choice
+                                value={line.documentId}
+                                onValueChange={(documentId) => set(i, { documentId })}
+                                disabled={!editable}
+                                allowEmpty="Stock, not a job"
+                                options={options.jobs.map((j) => ({ value: j.id, label: j.label }))}
+                                className="col-span-6 md:col-span-2"
+                                aria-label="For job"
+                            />
+                            <DatePick value={line.dueDate} onValueChange={(dueDate) => set(i, { dueDate })} disabled={!editable} className="col-span-6 md:col-span-2" inputClassName="h-8 text-sm" aria-label={`Due date, line ${i + 1}`} />
                             <span className="col-span-12 flex items-center justify-end gap-2 text-sm tabular-nums text-slate-700 md:col-span-1">
                                 <span>
                                     {money(line.quantity * line.unitCost, currency)}
                                     {line.received > 0 && <span className="block text-[10px] text-teal-700">{line.received} in</span>}
                                 </span>
                                 {editable && (
-                                    <button type="button" onClick={() => setLines((ls) => (ls.length === 1 ? ls : ls.filter((_, n) => n !== i)))} disabled={line.received > 0}
+                                    <button type="button" onClick={() => setLines((ls) => (ls.length === 1 ? ls : ls.filter((_, n) => n !== i)))} disabled={line.received > 0 || lines.length === 1}
                                         className="relative hit-area p-1 text-slate-500 hover:text-red-700 disabled:opacity-30" aria-label="Remove line">
                                         <Trash2 className="h-4 w-4" />
                                     </button>
@@ -144,7 +156,7 @@ export function OrderEditor({ tenant, order, options, currency, taxRate, today }
                     <Button type="button" variant="ghost" className="text-slate-500" disabled={busy}
                         onClick={async () => { if (await confirm({ title: "Cancel this order?", confirm: "Cancel the order", cancel: "Keep the order" })) start(async () => { await setOrderStateAction(tenant, order.id, "CANCELLED"); router.refresh(); }); }}>Cancel order</Button>
                 )}
-                {status && <p className={`text-sm ${status.ok ? "text-teal-700" : "text-red-600"}`} role={status.ok ? "status" : "alert"}>{status.text}</p>}
+                <SaveStatus status={status} />
             </div>
 
             {order && order.invoices.length > 0 && (
