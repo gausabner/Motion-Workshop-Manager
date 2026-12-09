@@ -22,7 +22,7 @@ export function CustomerListControls({ q, archived }: { q: string; archived: boo
     }
 
     return (
-        <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none sm:gap-3">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 sm:flex-none sm:flex-nowrap sm:gap-3">
             <Segmented
                 label="Show"
                 value={archived ? "archived" : "active"}
@@ -32,7 +32,7 @@ export function CustomerListControls({ q, archived }: { q: string; archived: boo
                 itemClassName="h-8 py-0 text-xs"
             />
             <form
-                className="relative w-full min-w-0 sm:w-64"
+                className="relative min-w-40 flex-1 sm:w-64 sm:flex-none"
                 onSubmit={(e) => { e.preventDefault(); push({ q: value }); }}
             >
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />

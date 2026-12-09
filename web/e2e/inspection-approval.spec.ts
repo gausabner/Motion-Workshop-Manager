@@ -17,7 +17,10 @@ test("a customer opens their inspection link and approves the work", async ({ pa
     await page.goto(`/${workshop.slug}/dashboard/transactions`);
     await page.getByRole("button", { name: "New job card" }).click();
     await page.waitForURL("**/documents/**");
-    await page.getByPlaceholder("Name, mobile, email or plate…").fill("Anna");
+    // Tap first, as a person would: WebKit's fill focuses a field without scrolling the page to it.
+    const customer = page.getByPlaceholder("Name, mobile, email or plate…");
+    await customer.click();
+    await customer.fill("Anna");
     await page.getByRole("option", { name: /Shilongo, Anna/ }).first().click();
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByRole("button", { name: "Start inspection" })).toBeEnabled();
